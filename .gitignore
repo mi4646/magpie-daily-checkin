@@ -1,0 +1,6 @@
+links.json
+auto-status.json
+browser-profile/
+node_modules/
+*.log
+.DS_Store

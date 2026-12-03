@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="checkin-token" content="__CHECKIN_TOKEN__" />
+    <title>每日签到</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="top">
+        <div>
+          <h1>每日签到</h1>
+          <p id="summary" class="muted">正在读取清单…</p>
+        </div>
+        <div class="top-actions">
+          <button id="add" class="ghost" type="button">+ 添加</button>
+          <button id="import" class="ghost" type="button">从 Magpie 导入</button>
+          <button id="open-all" class="primary" type="button">全部打开</button>
+        </div>
+      </header>
+
+      <p class="hint">只负责在默认浏览器中打开网页，不代表签到成功。链接和备注只保存在本机。</p>
+
+      <div id="list" class="list" aria-live="polite"></div>
+      <p id="empty" class="empty" hidden>还没有链接。点「+ 添加」或「从 Magpie 导入」建第一条。</p>
+    </main>
+
+    <dialog id="dialog">
+      <form id="form" method="dialog">
+        <h2 id="dialog-title">添加链接</h2>
+        <label>名称<input name="name" required maxlength="80" autocomplete="off" /></label>
+        <label>网址<input name="url" required maxlength="2048" inputmode="url" placeholder="https://" autocomplete="off" /></label>
+        <label>分组<input name="group" maxlength="40" list="groups" autocomplete="off" /></label>
+        <label>备注<input name="note" maxlength="200" autocomplete="off" /></label>
+        <input type="hidden" name="id" />
+        <menu>
+          <button value="cancel" class="ghost" type="button" formnovalidate>取消</button>
+          <button value="save" class="primary" type="submit">保存</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="import-dialog">
+      <div class="import">
+        <h2>从 Magpie 导入供应商</h2>
+        <p id="import-status" class="muted">正在读取…</p>
+        <div id="import-list" class="import-list"></div>
+        <menu>
+          <button id="import-cancel" type="button" class="ghost">取消</button>
+          <button id="import-add" type="button" class="primary">导入选中</button>
+        </menu>
+      </div>
+    </dialog>
+
+    <datalist id="groups"></datalist>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="app.js" type="module"></script>
+  </body>
+</html>

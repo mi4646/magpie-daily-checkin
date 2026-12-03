@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>每日签到</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        font: 14px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--magpie-bg, Canvas);
+        color: var(--magpie-fg, CanvasText);
+      }
+      main {
+        padding: 32px;
+        text-align: center;
+      }
+      p {
+        margin: 8px 0 0;
+        color: var(--magpie-muted, GrayText);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong>每日签到</strong>
+      <p id="status">正在连接本地服务…</p>
+    </main>
+    <script src="_magpie/bridge.js"></script>
+    <script src="boot.js"></script>
+  </body>
+</html>

@@ -1,0 +1,406 @@
+// The local service behind the plugin page. Magpie's page frame is
+// sandboxed (allow-scripts only), so it cannot fetch or open the system
+// browser itself. The page navigates here instead, and this service serves
+// the real UI and opens links through the OS protocol handler.
+//
+//   GET  /              the interface
+//   GET  /api/links     the saved list
+//   POST /api/links     save the list
+//   POST /api/open      open all enabled links, or the ids in { ids }
+//   GET  /api/health
+//
+// Loopback only. Writes and opens need the per-process token embedded in
+// the interface HTML, and every request must carry this service's Host.
+import { createServer } from "node:http"
+import { execFile } from "node:child_process"
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto"
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
+import { homedir } from "node:os"
+import { dirname, isAbsolute, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const APP = join(HERE, "app")
+const DEFAULT_PORT = 3497
+const DEFAULT_GROUP = "公益站"
+const MAX_BODY = 1024 * 1024
+const OPEN_GAP_MS = 400
+const TOKEN_HEADER = "x-daily-checkin-token"
+// Magpie can start two plugin hosts at once (a temporary one while the real
+// one starts). The loser of the port race must wait for the temporary host
+// to exit instead of failing the plugin load.
+const RETRY_MS = 1000
+const RETRY_TRIES = 15
+
+// The repository ships with no personal provider list. Users import the
+// provider sites they already configured in this machine's Magpie.
+const DEFAULT_LINKS = []
+
+export function magpieConfigDir(options = {}) {
+  if (options.configDir) return resolve(options.configDir)
+  const xdg = process.env.XDG_CONFIG_HOME
+  return resolve(xdg && isAbsolute(xdg) ? xdg : join(homedir(), ".config"), "magpie")
+}
+
+export function linksPath(options = {}) {
+  let dir = options.dataDir ? String(options.dataDir) : ""
+  if (!dir) dir = join(magpieConfigDir(options), "daily-checkin")
+  else if (!isAbsolute(dir)) dir = join(magpieConfigDir(options), dir)
+  return join(resolve(dir), "links.json")
+}
+
+function providersPath(options = {}) {
+  return join(magpieConfigDir(options), "providers.json")
+}
+
+// Only the public site origin: never read keys, models or account fields.
+function providerSiteUrl(provider) {
+  for (const key of ["chat", "anthropic", "gemini", "baseURL", "url"]) {
+    const raw = provider?.[key]
+    if (typeof raw !== "string") continue
+    try {
+      const url = new URL(raw)
+      if (url.protocol === "https:" && url.hostname) return url.origin
+    } catch {
+      /* skip malformed entries */
+    }
+  }
+  return ""
+}
+
+async function readProviders(options) {
+  let file
+  try {
+    file = JSON.parse(await readFile(providersPath(options), "utf8"))
+  } catch {
+    return { providers: [], error: "找不到 Magpie 的 providers.json" }
+  }
+  const list = Array.isArray(file?.providers) ? file.providers : []
+  const byUrl = new Map()
+  for (const provider of list) {
+    if (provider?.hidden === true) continue
+    const url = providerSiteUrl(provider)
+    if (!url) continue
+    const name = cleanText(provider.name, 80) || cleanText(provider.id, 80) || url
+    const existing = byUrl.get(url)
+    if (existing) {
+      if (!existing.names.includes(name)) existing.names.push(name)
+    } else {
+      byUrl.set(url, {
+        id: cleanText(provider.id, 80) || url,
+        names: [name],
+        url,
+        off: provider.off === true,
+      })
+    }
+  }
+  const providers = [...byUrl.values()]
+    .map((entry) => ({
+      id: entry.id,
+      name: entry.names.join(" / "),
+      url: entry.url,
+      off: entry.off,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "zh"))
+  return { providers }
+}
+
+function cleanText(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, max)
+}
+
+function cleanUrl(value) {
+  const raw = cleanText(value, 2048)
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new Error("链接格式不正确")
+  }
+  if (url.protocol !== "https:") throw new Error("只允许 https:// 链接")
+  if (url.username || url.password) throw new Error("链接不能包含账号或密码")
+  if (!url.hostname) throw new Error("链接缺少域名")
+  return url.href
+}
+
+function normalizeLink(raw) {
+  if (!raw || typeof raw !== "object") throw new Error("条目格式不正确")
+  const name = cleanText(raw.name, 80)
+  if (!name) throw new Error("名称不能为空")
+  return {
+    id: cleanText(raw.id, 64) || randomUUID(),
+    name,
+    url: cleanUrl(raw.url),
+    group: cleanText(raw.group, 40) || DEFAULT_GROUP,
+    note: cleanText(raw.note, 200),
+    enabled: raw.enabled !== false,
+  }
+}
+
+export function normalizeState(input) {
+  if (!input || typeof input !== "object" || !Array.isArray(input.links)) {
+    throw new Error("清单格式不正确")
+  }
+  const ids = new Set()
+  const links = input.links.slice(0, 200).map((raw) => {
+    const link = normalizeLink(raw)
+    if (ids.has(link.id)) link.id = randomUUID()
+    ids.add(link.id)
+    return link
+  })
+  const groups = []
+  for (const raw of Array.isArray(input.groups) ? input.groups : []) {
+    const name = cleanText(raw, 40)
+    if (name && !groups.includes(name)) groups.push(name)
+  }
+  for (const link of links) {
+    if (link.group && !groups.includes(link.group)) groups.push(link.group)
+  }
+  if (!groups.length) groups.push(DEFAULT_GROUP)
+  return { version: 1, groups, links }
+}
+
+function defaultState() {
+  return {
+    version: 1,
+    groups: [DEFAULT_GROUP],
+    links: DEFAULT_LINKS.map((link) => ({ ...link })),
+  }
+}
+
+async function saveState(options, state) {
+  const file = linksPath(options)
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 })
+  const temporary = `${file}.tmp-${process.pid}-${randomUUID()}`
+  await writeFile(temporary, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 })
+  await rename(temporary, file)
+}
+
+async function loadState(options) {
+  const file = linksPath(options)
+  try {
+    return normalizeState(JSON.parse(await readFile(file, "utf8")))
+  } catch (error) {
+    if (error?.code !== "ENOENT") {
+      // Keep a damaged file instead of silently replacing it.
+      try {
+        await rename(file, `${file}.broken-${new Date().toISOString().replace(/[:.]/g, "-")}`)
+      } catch {
+        /* the file may have vanished between read and rename */
+      }
+    }
+    const seeded = defaultState()
+    await saveState(options, seeded)
+    return seeded
+  }
+}
+
+function openUrl(url) {
+  const [command, args] =
+    process.platform === "win32"
+      ? ["rundll32.exe", ["url.dll,FileProtocolHandler", url]]
+      : process.platform === "darwin"
+        ? ["open", [url]]
+        : ["xdg-open", [url]]
+  return new Promise((resolvePromise, reject) => {
+    execFile(command, args, { windowsHide: true, timeout: 15000 }, (error) =>
+      error ? reject(error) : resolvePromise(),
+    )
+  })
+}
+
+const sleep = (ms) => new Promise((resolvePromise) => setTimeout(resolvePromise, ms))
+
+function json(res, status, value) {
+  const body = JSON.stringify(value)
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+  })
+  res.end(body)
+}
+
+function text(res, status, value) {
+  const body = String(value)
+  res.writeHead(status, {
+    "Content-Type": "text/plain; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+  })
+  res.end(body)
+}
+
+async function readBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BODY) throw new Error("请求体过大")
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks).toString("utf8")
+}
+
+const STATIC = {
+  "/": ["index.html", "text/html; charset=utf-8"],
+  "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+  "/style.css": ["style.css", "text/css; charset=utf-8"],
+  "/icon.svg": ["icon.svg", "image/svg+xml"],
+}
+
+export function createHandler({ token, options, port }) {
+  const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`])
+  const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
+  const hostOK = (req) => hosts.has(String(req.headers.host || "").toLowerCase())
+  const originOK = (req) => {
+    const origin = req.headers.origin
+    return origin === undefined || origin === "null" || origins.has(origin)
+  }
+  const tokenOK = (req) => {
+    const query = new URL(req.url ?? "/", "http://127.0.0.1").searchParams.get("k")
+    const got = Buffer.from(String(req.headers[TOKEN_HEADER] || query || ""))
+    const want = Buffer.from(token)
+    return got.length === want.length && timingSafeEqual(got, want)
+  }
+  // The sandboxed frame's origin is the literal "null"; allow that one, and
+  // only that one, to read responses. No credentials are involved.
+  const cors = (req, res) => {
+    const origin = req.headers.origin
+    if (origin) {
+      res.setHeader(
+        "Access-Control-Allow-Origin",
+        origin === "null" ? "null" : origins.has(origin) ? origin : "null",
+      )
+      res.setHeader("Vary", "Origin")
+    }
+  }
+
+  return async function handle(req, res) {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1")
+    res.setHeader("Cache-Control", "no-store")
+    res.setHeader("X-Content-Type-Options", "nosniff")
+    res.setHeader("Referrer-Policy", "no-referrer")
+    if (!hostOK(req) || !originOK(req)) return text(res, 403, "仅允许本机访问")
+    cors(req, res)
+
+    if (req.method === "OPTIONS") {
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+      res.setHeader("Access-Control-Allow-Headers", `content-type, ${TOKEN_HEADER}`)
+      res.setHeader("Access-Control-Allow-Private-Network", "true")
+      res.writeHead(204)
+      return res.end()
+    }
+
+    try {
+      if (url.pathname === "/api/health") return json(res, 200, { ok: true })
+
+      if (url.pathname === "/api/links") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method === "GET") return json(res, 200, await loadState(options))
+        if (req.method === "POST") {
+          const state = normalizeState(JSON.parse(await readBody(req)))
+          await saveState(options, state)
+          return json(res, 200, state)
+        }
+        return text(res, 405, "method not allowed")
+      }
+
+      if (url.pathname === "/api/providers") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "GET") return text(res, 405, "method not allowed")
+        return json(res, 200, await readProviders(options))
+      }
+
+      if (url.pathname === "/api/open") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const state = await loadState(options)
+        const wanted = Array.isArray(body.ids) ? new Set(body.ids.map(String)) : null
+        const selected = wanted
+          ? state.links.filter((link) => wanted.has(link.id))
+          : state.links.filter((link) => link.enabled)
+        const opened = []
+        const failed = []
+        for (const link of selected) {
+          try {
+            await openUrl(link.url)
+            opened.push({ id: link.id, name: link.name, url: link.url })
+          } catch (error) {
+            failed.push({
+              id: link.id,
+              name: link.name,
+              url: link.url,
+              error: String(error?.message || error),
+            })
+          }
+          if (selected.length > 1) await sleep(OPEN_GAP_MS)
+        }
+        return json(res, 200, { opened, failed })
+      }
+
+      if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "method not allowed")
+      const entry = STATIC[url.pathname]
+      if (!entry) return text(res, 404, "not found")
+      let body = await readFile(join(APP, entry[0]), "utf8")
+      if (entry[0] === "index.html") body = body.replaceAll("__CHECKIN_TOKEN__", token)
+      res.writeHead(200, {
+        "Content-Type": entry[1],
+        "Content-Length": Buffer.byteLength(body),
+      })
+      if (req.method === "HEAD") return res.end()
+      return res.end(body)
+    } catch (error) {
+      return text(res, 400, String(error?.message || error))
+    }
+  }
+}
+
+export function startService(options = {}) {
+  const requested = Number(options.port)
+  const port =
+    Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : DEFAULT_PORT
+  const retryMs = Number(options.retryMs) >= 0 ? Number(options.retryMs) : RETRY_MS
+  const retryTries = Number(options.retryTries) >= 0 ? Number(options.retryTries) : RETRY_TRIES
+  const token = randomBytes(32).toString("hex")
+  const server = createServer(createHandler({ token, options, port }))
+  return new Promise((resolvePromise) => {
+    let tries = 0
+    let settled = false
+    const attempt = () => server.listen(port, "127.0.0.1")
+    server.on("listening", () => {
+      if (settled) return
+      settled = true
+      const actual = server.address().port
+      console.log(
+        `[daily-checkin] listening on http://127.0.0.1:${actual}/, data ${linksPath(options)}`,
+      )
+      resolvePromise({
+        server,
+        port: actual,
+        close: () => new Promise((done) => server.close(done)),
+      })
+    })
+    server.on("error", (error) => {
+      if (settled) return
+      if (error.code === "EADDRINUSE" && tries < retryTries) {
+        tries += 1
+        if (tries === 1) {
+          console.warn(
+            `[daily-checkin] port ${port} is busy (another plugin host may be starting); retrying`,
+          )
+        }
+        setTimeout(attempt, retryMs)
+        return
+      }
+      // Do not fail the plugin load: another host may own the port and be
+      // serving the page, or the user can change the port in settings.
+      console.error(`[daily-checkin] could not listen on 127.0.0.1:${port}: ${error.message}`)
+      settled = true
+      resolvePromise(null)
+    })
+    attempt()
+  })
+}
