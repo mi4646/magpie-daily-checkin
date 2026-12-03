@@ -13,6 +13,14 @@
 
 本地文件夹是原地加载的。改完代码后，在 Magpie 里把插件关掉再打开即可重新加载。
 
+## 从 GitHub 安装
+
+在 Magpie 的「添加插件」里填仓库地址：
+
+```
+https://github.com/mi4646/magpie-daily-checkin
+```
+
 ## 从 Magpie 导入供应商
 
 仓库不自带任何个人供应商清单。第一次使用时：
