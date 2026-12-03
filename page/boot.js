@@ -44,6 +44,7 @@
     url.searchParams.set("uiOrigin", url.origin)
     if (theme?.dark) url.searchParams.set("theme", "dark")
     if (theme?.lang) url.searchParams.set("lang", String(theme.lang))
+    if (theme?.tokens) url.searchParams.set("tokens", JSON.stringify(theme.tokens))
     location.replace(url.href)
   } catch (error) {
     status.textContent = `连接失败：${String(error?.message || error)}`

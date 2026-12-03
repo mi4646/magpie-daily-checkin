@@ -1,7 +1,8 @@
-// HTTP actions and form handlers. Each public function mutates store state
-// then triggers a render through the callback supplied at init time.
+// HTTP actions, open flow and form handlers. Each public function mutates
+// store state then triggers a render through the callback supplied at init.
 import {
   state,
+  session,
   newId,
   normalizeUrl,
   cleanupGroups,
@@ -13,6 +14,8 @@ import {
 import { toast, toastWithUndo, renderImport } from "./view.js"
 
 const token = document.querySelector('meta[name="checkin-token"]')?.content || ""
+const OPEN_GAP_MS = 400
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function api(method, path, body) {
   const response = await fetch(`${path}?k=${encodeURIComponent(token)}`, {
@@ -64,55 +67,87 @@ export async function loadProviders() {
   return api("GET", "/api/providers")
 }
 
-let busy = false
-const openAllButton = document.getElementById("open-all")
-
 export async function openAll() {
-  if (busy) return
-  const ids = state.links.filter((link) => link.enabled).map((link) => link.id)
-  if (!ids.length) {
+  if (session.running) return
+  const targets = state.links.filter((link) => link.enabled)
+  if (!targets.length) {
     toast("没有已启用的链接", true)
     return
   }
-  busy = true
-  openAllButton.disabled = true
-  openAllButton.textContent = "打开中…"
-  try {
-    const result = await api("POST", "/api/open", { ids })
-    if (result.failed.length) {
-      toast(
-        `已打开 ${result.opened.length} 个，失败 ${result.failed.length} 个：${result.failed
-          .map((item) => item.name)
-          .join("、")}`,
-        true,
-      )
-    } else {
-      toast(`已打开 ${result.opened.length} 个网页`)
+  session.running = true
+  session.opened = new Set()
+  session.failed = new Map()
+  session.activeId = null
+  session.editingId = null
+  renderNow()
+
+  for (let index = 0; index < targets.length; index += 1) {
+    const link = targets[index]
+    session.activeId = link.id
+    renderNow()
+    try {
+      const result = await api("POST", "/api/open", { ids: [link.id] })
+      if (result.failed?.length) session.failed.set(link.id, result.failed[0].error || "打开失败")
+      else session.opened.add(link.id)
+    } catch (error) {
+      session.failed.set(link.id, error.message)
     }
-  } catch (error) {
-    toast(`打开失败：${error.message}`, true)
-  } finally {
-    busy = false
-    openAllButton.disabled = false
-    openAllButton.textContent = "全部打开"
+    session.activeId = null
+    renderNow()
+    if (index < targets.length - 1) await sleep(OPEN_GAP_MS)
+  }
+
+  session.running = false
+  renderNow()
+  const opened = session.opened.size
+  const failed = session.failed.size
+  if (failed) {
+    const names = [...session.failed.keys()]
+      .map((id) => state.links.find((link) => link.id === id)?.name)
+      .filter(Boolean)
+    toast(`已打开 ${opened} 个，失败 ${failed} 个${names.length ? `：${names.join("、")}` : ""}`, true)
+  } else {
+    toast(`已打开 ${opened} 个网页`)
   }
 }
 
 export async function openOne(link) {
+  if (session.running) return
+  session.running = true
+  session.activeId = link.id
+  renderNow()
   try {
     const result = await api("POST", "/api/open", { ids: [link.id] })
-    if (result.failed.length) toast(`打开失败：${result.failed[0].error}`, true)
-    else toast(`已打开 ${link.name}`)
+    if (result.failed?.length) session.failed.set(link.id, result.failed[0].error || "打开失败")
+    else session.opened.add(link.id)
   } catch (error) {
-    toast(`打开失败：${error.message}`, true)
+    session.failed.set(link.id, error.message)
   }
+  session.activeId = null
+  session.running = false
+  renderNow()
+  if (session.failed.has(link.id)) toast(`打开失败：${session.failed.get(link.id)}`, true)
+  else toast(`已打开 ${link.name}`)
+}
+
+export async function toggleEnabled(link, checked) {
+  if (session.running) return
+  const before = snapshot()
+  link.enabled = checked
+  if (!checked) {
+    session.opened.delete(link.id)
+    session.failed.delete(link.id)
+  }
+  renderNow()
+  await save(before)
 }
 
 export async function move(link, delta) {
-  const before = snapshot()
+  if (session.running) return
   const sameGroup = state.links.filter((item) => item.group === link.group)
   const next = sameGroup[sameGroup.indexOf(link) + delta]
   if (!next) return
+  const before = snapshot()
   const a = state.links.indexOf(link)
   const b = state.links.indexOf(next)
   ;[state.links[a], state.links[b]] = [state.links[b], state.links[a]]
@@ -120,63 +155,99 @@ export async function move(link, delta) {
   await save(before)
 }
 
-let pendingDelete = null
-let deleteTimer = 0
-
-export function getPendingDelete() {
-  return pendingDelete
+export async function reorder(draggedId, targetId) {
+  if (session.running || draggedId === targetId) return
+  const dragged = state.links.find((link) => link.id === draggedId)
+  const target = state.links.find((link) => link.id === targetId)
+  if (!dragged || !target || dragged.group !== target.group) return
+  const before = snapshot()
+  state.links = state.links.filter((link) => link.id !== draggedId)
+  const targetIndex = state.links.findIndex((link) => link.id === targetId)
+  state.links.splice(targetIndex, 0, dragged)
+  renderNow()
+  await save(before)
 }
 
-export async function requestDelete(link) {
-  if (pendingDelete !== link.id) {
-    pendingDelete = link.id
-    clearTimeout(deleteTimer)
-    deleteTimer = setTimeout(() => {
-      if (pendingDelete === link.id) {
-        pendingDelete = null
-        renderNow(pendingDelete)
-      }
-    }, 3000)
-    renderNow(pendingDelete)
+export function startEdit(link) {
+  if (session.running) return
+  session.editingId = link.id
+  renderNow()
+  requestAnimationFrame(() => {
+    const input = document.querySelector(`.card[data-id="${link.id}"] [data-field="name"]`)
+    if (input) input.focus()
+  })
+}
+
+export function cancelEdit() {
+  session.editingId = null
+  renderNow()
+}
+
+export async function saveEdit(card) {
+  const link = state.links.find((item) => item.id === card.dataset.id)
+  if (!link) return
+  const field = (name) => card.querySelector(`[data-field="${name}"]`)?.value ?? ""
+  const name = field("name").trim()
+  const rawUrl = field("url").trim()
+  const group = field("group").trim() || DEFAULT_GROUP
+  const note = field("note").trim()
+  if (!name) {
+    toast("名称不能为空", true)
     return
   }
-  clearTimeout(deleteTimer)
-  pendingDelete = null
+  let url
+  try {
+    url = new URL(rawUrl)
+  } catch {
+    toast("网址格式不正确", true)
+    return
+  }
+  if (url.protocol !== "https:" || url.username || url.password || !url.hostname) {
+    toast("只支持不带账号密码的 https:// 链接", true)
+    return
+  }
   const before = snapshot()
-  const removed = link
-  state.links = state.links.filter((item) => item.id !== link.id)
-  cleanupGroups()
+  Object.assign(link, { name, url: url.href, group, note })
+  if (!state.groups.includes(group)) state.groups.push(group)
+  session.editingId = null
   renderNow()
-  let undone = false
-  toastWithUndo(`已删除 ${removed.name}`, async () => {
-    undone = true
-    state.links.push(removed)
-    cleanupGroups()
-    renderNow()
-    await save(snapshot())
-  })
-  // If not undone within the toast window, persist the deletion.
-  setTimeout(async () => {
-    if (!undone) await save(before)
-  }, 5000)
+  await save(before)
 }
 
-const dialog = document.getElementById("dialog")
-const form = document.getElementById("form")
-const field = (name) => form.elements.namedItem(name)
+export async function deleteLink(link) {
+  if (session.running) return
+  const before = snapshot()
+  const index = state.links.indexOf(link)
+  if (index < 0) return
+  state.links = state.links.filter((item) => item.id !== link.id)
+  cleanupGroups()
+  session.opened.delete(link.id)
+  session.failed.delete(link.id)
+  if (session.editingId === link.id) session.editingId = null
+  renderNow()
+  toastWithUndo(`已删除 ${link.name}`, async () => {
+    if (state.links.some((item) => item.id === link.id)) return
+    const undoBefore = snapshot()
+    state.links.splice(index, 0, link)
+    cleanupGroups()
+    renderNow()
+    await save(undoBefore)
+  })
+  await save(before)
+}
 
-export function openDialog(link) {
-  document.getElementById("dialog-title").textContent = link ? "编辑链接" : "添加链接"
-  field("id").value = link?.id || ""
-  field("name").value = link?.name || ""
-  field("url").value = link?.url || ""
-  field("group").value = link?.group || state.groups[0] || DEFAULT_GROUP
-  field("note").value = link?.note || ""
-  dialog.showModal()
+const addDialog = document.getElementById("add-dialog")
+const addForm = document.getElementById("add-form")
+const field = (name) => addForm.elements.namedItem(name)
+
+export function openAddDialog() {
+  addForm.reset()
+  field("group").value = state.groups[0] || DEFAULT_GROUP
+  addDialog.showModal()
   field("name").focus()
 }
 
-export async function submitForm(event) {
+export async function submitAdd(event) {
   event.preventDefault()
   const name = String(field("name").value || "").trim()
   const rawUrl = String(field("url").value || "").trim()
@@ -197,24 +268,10 @@ export async function submitForm(event) {
     toast("名称不能为空", true)
     return
   }
-
   const before = snapshot()
-  const id = String(field("id").value || "")
-  if (id) {
-    const link = state.links.find((item) => item.id === id)
-    if (link) Object.assign(link, { name, url: url.href, group, note })
-  } else {
-    state.links.push({ id: newId(), name, url: url.href, group, note, enabled: true })
-  }
+  state.links.push({ id: newId(), name, url: url.href, group, note, enabled: true })
   if (!state.groups.includes(group)) state.groups.push(group)
-  dialog.close()
-  renderNow()
-  await save(before)
-}
-
-export async function toggleEnabled(link, checked) {
-  const before = snapshot()
-  link.enabled = checked
+  addDialog.close()
   renderNow()
   await save(before)
 }

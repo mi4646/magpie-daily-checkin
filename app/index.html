@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,33 +9,56 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="shell">
-      <header class="top">
-        <div>
-          <h1>每日签到</h1>
-          <p id="summary" class="muted">正在读取清单…</p>
-        </div>
-        <div class="top-actions">
-          <button id="add" class="ghost" type="button">+ 添加</button>
-          <button id="import" class="ghost" type="button">从 Magpie 导入</button>
-          <button id="open-all" class="primary" type="button">全部打开</button>
-        </div>
+    <main class="app">
+      <header class="bar">
+        <span class="logo" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2.2" /><path d="M2.2 6.4h11.6M5.4 2v2.6M10.6 2v2.6M5.6 10l1.7 1.7 3.2-3.4" /></svg>
+        </span>
+        <b>每日签到</b>
+        <span class="date" id="today">今天</span>
+        <span class="spacer"></span>
+        <button class="ghost" id="add" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10" /></svg>添加
+        </button>
+        <button class="ghost" id="import" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v7m0 0 2.6-2.6M8 9 5.4 6.4M3 12.5h10" /></svg>从 Magpie 导入
+        </button>
       </header>
 
-      <p class="hint">只负责在默认浏览器中打开网页，不代表签到成功。链接和备注只保存在本机。</p>
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-copy">
+            <div class="count-block"><b id="big-count">00</b><span>个站点已启用</span></div>
+            <span class="vline" aria-hidden="true"></span>
+            <div>
+              <p class="eyebrow" id="eyebrow">今天</p>
+              <h1 id="headline">一次打开今天的清单</h1>
+              <p class="sub" id="subline">按清单顺序交给默认浏览器，间隔 400ms。只打开网页，不判断签到结果。</p>
+            </div>
+          </div>
+          <button class="primary" id="open-all" type="button">全部打开<span class="n" id="count">0</span></button>
+        </div>
+        <div class="strip-head"><span>本次打开</span><b id="strip-count">0 / 0</b></div>
+        <div class="strip" id="strip" role="group" aria-label="本次打开进度"></div>
+        <div class="strip-labels" id="strip-labels" aria-hidden="true"></div>
+      </section>
 
-      <div id="list" class="list" aria-live="polite"></div>
-      <p id="empty" class="empty" hidden>还没有链接。点「+ 添加」或「从 Magpie 导入」建第一条。</p>
+      <div id="groups" class="groups"></div>
+      <p id="empty" class="empty" hidden>还没有链接。点「添加」或「从 Magpie 导入」建第一条。</p>
+
+      <footer class="footer">
+        <p>只打开网页，不判断签到成功。链接和备注只保存在本机。</p>
+        <span class="local"><i></i>本地 · links.json</span>
+      </footer>
     </main>
 
-    <dialog id="dialog">
-      <form id="form" method="dialog">
-        <h2 id="dialog-title">添加链接</h2>
+    <dialog id="add-dialog">
+      <form id="add-form" method="dialog">
+        <h2>添加链接</h2>
         <label>名称<input name="name" required maxlength="80" autocomplete="off" /></label>
         <label>网址<input name="url" required maxlength="2048" inputmode="url" placeholder="https://" autocomplete="off" /></label>
-        <label>分组<input name="group" maxlength="40" list="groups" autocomplete="off" /></label>
+        <label>分组<input name="group" maxlength="40" list="group-list" autocomplete="off" /></label>
         <label>备注<input name="note" maxlength="200" autocomplete="off" /></label>
-        <input type="hidden" name="id" />
         <menu>
           <button value="cancel" class="ghost" type="button" formnovalidate>取消</button>
           <button value="save" class="primary" type="submit">保存</button>
@@ -55,7 +78,7 @@
       </div>
     </dialog>
 
-    <datalist id="groups"></datalist>
+    <datalist id="group-list"></datalist>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="app.js" type="module"></script>

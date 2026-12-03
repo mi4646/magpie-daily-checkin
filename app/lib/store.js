@@ -7,6 +7,16 @@ export const state = {
   links: [],
 }
 
+// Per-session opening/edit state. Never persisted: "本次打开" is feedback for
+// this run only, not a daily check-in record.
+export const session = {
+  running: false,
+  activeId: null,
+  opened: new Set(),
+  failed: new Map(),
+  editingId: null,
+}
+
 let saveChain = Promise.resolve()
 
 export function newId() {

@@ -1,6 +1,6 @@
 {
   "name": "magpie-daily-checkin",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Open multiple provider check-in pages in the default browser from a Magpie page.",
   "type": "module",

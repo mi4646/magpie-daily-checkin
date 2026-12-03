@@ -1,5 +1,5 @@
-// Entry point: theme, event wiring, initial load.
-import { state } from "./lib/store.js"
+// Entry point: host theme/tokens, event wiring, initial load.
+import { state, session } from "./lib/store.js"
 import { render, toast } from "./lib/view.js"
 import {
   load,
@@ -7,51 +7,195 @@ import {
   openAll,
   openOne,
   move,
-  requestDelete,
-  getPendingDelete,
-  openDialog,
-  submitForm,
+  reorder,
   toggleEnabled,
+  startEdit,
+  cancelEdit,
+  saveEdit,
+  deleteLink,
+  openAddDialog,
+  submitAdd,
   openImport,
   importSelected,
 } from "./lib/actions.js"
 
-const theme = new URLSearchParams(location.search).get("theme")
-document.documentElement.dataset.theme =
-  theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
-    ? "dark"
-    : "light"
+const params = new URLSearchParams(location.search)
+const theme = params.get("theme")
+const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+document.documentElement.dataset.theme = dark ? "dark" : "light"
+
+// Magpie hands the current theme's tokens to the sandbox page before it
+// navigates here. Only the accent and font are applied: the surfaces below
+// are the plugin's own, while the accent keeps following the host.
+const HOST_TOKENS = {
+  accent: "--accent",
+  "accent-soft": "--accent-dim",
+  accentSoft: "--accent-dim",
+  font: "--font",
+  code: "--code",
+}
+
+function applyHostTokens(raw) {
+  if (!raw) return
+  let tokens
+  try {
+    tokens = JSON.parse(raw)
+  } catch {
+    return
+  }
+  if (!tokens || typeof tokens !== "object") return
+  for (const [key, cssVar] of Object.entries(HOST_TOKENS)) {
+    const value = tokens[key]
+    if (typeof value !== "string" || value.length > 160) continue
+    if (/[;{}<>\\]|url\s*\(/i.test(value)) continue
+    if (!/^(?:#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%]+\)|[a-z-]+|[-\w\s,"'.]+)$/i.test(value)) continue
+    document.documentElement.style.setProperty(cssVar, value)
+  }
+}
+
+
+function accentTextFor(color) {
+  let hex = String(color || "").trim()
+  if (/^#[0-9a-f]{3}$/i.test(hex)) hex = "#" + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]
+  let rgb = null
+  const short = hex.match(/^#([0-9a-f]{6})$/i)
+  if (short) {
+    const value = parseInt(short[1], 16)
+    rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+  } else {
+    const parts = hex.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i)
+    if (parts) rgb = [Number(parts[1]), Number(parts[2]), Number(parts[3])]
+  }
+  if (!rgb) return null
+  const channel = (value) => {
+    const v = value / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2])
+  const white = 1.05 / (luminance + 0.05)
+  const dark = (luminance + 0.05) / (0.0033 + 0.05)
+  return white >= dark ? "#ffffff" : "#0a0a0a"
+}
+
+function syncAccentText() {
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#0a84ff"
+  const fg = accentTextFor(accent)
+  if (fg) document.documentElement.style.setProperty("--accent-fg", fg)
+}
+
+applyHostTokens(params.get("tokens"))
+syncAccentText()
+
+const now = new Date()
+const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
+const month = now.getMonth() + 1
+const day = now.getDate()
+document.getElementById("today").textContent = `${month}月${day}日 · ${weekdays[now.getDay()]}`
+document.getElementById("eyebrow").textContent = `今天 · ${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")}`
 
 onRender(render)
 
-const listEl = document.getElementById("list")
-const dialog = document.getElementById("dialog")
+const groupsEl = document.getElementById("groups")
+const stripEl = document.getElementById("strip")
+const addDialog = document.getElementById("add-dialog")
+const addForm = document.getElementById("add-form")
 const importDialog = document.getElementById("import-dialog")
-const form = document.getElementById("form")
 
-listEl.addEventListener("click", async (event) => {
+groupsEl.addEventListener("click", (event) => {
   const control = event.target.closest("[data-act]")
-  if (!control) return
-  const row = control.closest(".row")
-  const link = state.links.find((item) => item.id === row?.dataset.id)
+  if (!control) {
+    if (session.running || event.target.closest("input,label,button,.edit-form,.switch")) return
+    const card = event.target.closest(".card")
+    if (!card) return
+    const link = state.links.find((item) => item.id === card.dataset.id)
+    if (link) openOne(link)
+    return
+  }
+  const card = control.closest(".card")
+  const link = card ? state.links.find((item) => item.id === card.dataset.id) : null
   if (!link) return
-  if (control.dataset.act === "open") return openOne(link)
-  if (control.dataset.act === "edit") return openDialog(link)
-  if (control.dataset.act === "delete") return requestDelete(link)
-  if (control.dataset.act === "up") return move(link, -1)
-  if (control.dataset.act === "down") return move(link, 1)
+  const act = control.dataset.act
+  if (act === "open") return openOne(link)
+  if (act === "edit") return startEdit(link)
+  if (act === "cancel") return cancelEdit()
+  if (act === "save") return saveEdit(card)
+  if (act === "delete") return deleteLink(link)
 })
 
-listEl.addEventListener("change", async (event) => {
+groupsEl.addEventListener("change", (event) => {
   const control = event.target.closest('[data-act="toggle"]')
   if (!control) return
-  const row = control.closest(".row")
-  const link = state.links.find((item) => item.id === row?.dataset.id)
-  if (!link) return
-  await toggleEnabled(link, control.checked)
+  const card = control.closest(".card")
+  const link = card ? state.links.find((item) => item.id === card.dataset.id) : null
+  if (link) toggleEnabled(link, control.checked)
 })
 
-document.getElementById("add").addEventListener("click", () => openDialog(null))
+groupsEl.addEventListener("keydown", (event) => {
+  const grip = event.target.closest(".grip")
+  if (!grip || session.running) return
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
+  event.preventDefault()
+  const card = grip.closest(".card")
+  const link = card ? state.links.find((item) => item.id === card.dataset.id) : null
+  if (!link) return
+  const id = link.id
+  move(link, event.key === "ArrowUp" ? -1 : 1)
+  requestAnimationFrame(() => {
+    const next = groupsEl.querySelector(`.card[data-id="${id}"] .grip`)
+    if (next) next.focus()
+  })
+})
+
+let dragId = null
+groupsEl.addEventListener("dragstart", (event) => {
+  const grip = event.target.closest(".grip")
+  if (!grip || session.running) {
+    event.preventDefault()
+    return
+  }
+  const card = grip.closest(".card")
+  dragId = card?.dataset.id || null
+  if (card) card.classList.add("dragging")
+  event.dataTransfer.effectAllowed = "move"
+  event.dataTransfer.setData("text/plain", dragId || "")
+})
+
+groupsEl.addEventListener("dragover", (event) => {
+  const target = event.target.closest(".card")
+  if (!dragId || !target) return
+  event.preventDefault()
+  event.dataTransfer.dropEffect = "move"
+  for (const card of groupsEl.querySelectorAll(".card")) {
+    card.classList.toggle("drop-target", card === target && card.dataset.id !== dragId)
+  }
+})
+
+groupsEl.addEventListener("drop", (event) => {
+  const target = event.target.closest(".card")
+  for (const card of groupsEl.querySelectorAll(".card")) card.classList.remove("drop-target", "dragging")
+  if (!dragId || !target) {
+    dragId = null
+    return
+  }
+  event.preventDefault()
+  const dragged = dragId
+  dragId = null
+  reorder(dragged, target.dataset.id)
+})
+
+groupsEl.addEventListener("dragend", () => {
+  dragId = null
+  for (const card of groupsEl.querySelectorAll(".card")) card.classList.remove("drop-target", "dragging")
+})
+
+stripEl.addEventListener("click", (event) => {
+  const seg = event.target.closest(".seg")
+  if (!seg || session.running) return
+  const link = state.links.find((item) => item.id === seg.dataset.id)
+  if (link) openOne(link)
+})
+
+document.getElementById("add").addEventListener("click", openAddDialog)
 document.getElementById("open-all").addEventListener("click", openAll)
 document.getElementById("import").addEventListener("click", openImport)
 document.getElementById("import-cancel").addEventListener("click", () => importDialog.close())
@@ -59,16 +203,13 @@ document.getElementById("import-add").addEventListener("click", importSelected)
 importDialog.addEventListener("click", (event) => {
   if (event.target === importDialog) importDialog.close()
 })
-
-document.querySelector('#dialog button[value="cancel"]').addEventListener("click", () => dialog.close())
-dialog.addEventListener("click", (event) => {
-  if (event.target === dialog) dialog.close()
+document.querySelector('#add-dialog button[value="cancel"]').addEventListener("click", () => addDialog.close())
+addDialog.addEventListener("click", (event) => {
+  if (event.target === addDialog) addDialog.close()
 })
+addForm.addEventListener("submit", submitAdd)
 
-form.addEventListener("submit", submitForm)
-
-const summaryEl = document.getElementById("summary")
 load().catch((error) => {
-  summaryEl.textContent = `读取失败：${error.message}`
+  document.getElementById("subline").textContent = `读取失败：${error.message}`
   toast(`读取失败：${error.message}`, true)
 })
