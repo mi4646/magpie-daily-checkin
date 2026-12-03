@@ -58,6 +58,14 @@ function newId() {
   }
 }
 
+function normalizeUrl(value) {
+  try {
+    return new URL(value).href
+  } catch {
+    return value
+  }
+}
+
 function cleanupGroups() {
   state.groups = state.groups.filter((group) => state.links.some((link) => link.group === group))
   for (const link of state.links) {
@@ -199,15 +207,16 @@ function renderImport(data) {
     return
   }
   importStatusEl.textContent = `找到 ${providers.length} 个供应商`
-  const existing = new Set(state.links.map((link) => link.url))
+  const existing = new Set(state.links.map((link) => normalizeUrl(link.url)))
   for (const provider of providers) {
-    const added = existing.has(provider.url)
+    const siteUrl = normalizeUrl(provider.url)
+    const added = existing.has(siteUrl)
     const row = document.createElement("div")
     row.className = added ? "import-row added" : "import-row"
     const label = document.createElement("label")
     const input = document.createElement("input")
     input.type = "checkbox"
-    input.value = provider.url
+    input.value = siteUrl
     input.dataset.name = provider.name
     input.disabled = added
     const text = document.createElement("div")
@@ -253,20 +262,21 @@ async function importSelected() {
     toast("没有选中供应商", true)
     return
   }
-  const existing = new Set(state.links.map((link) => link.url))
+  const existing = new Set(state.links.map((link) => normalizeUrl(link.url)))
   const group = state.groups[0] || "公益站"
   let added = 0
   for (const input of checked) {
-    if (existing.has(input.value)) continue
+    const url = normalizeUrl(input.value)
+    if (existing.has(url)) continue
     state.links.push({
       id: newId(),
-      name: input.dataset.name || input.value,
-      url: input.value,
+      name: input.dataset.name || url,
+      url,
       group,
       note: "",
       enabled: true,
     })
-    existing.add(input.value)
+    existing.add(url)
     added += 1
   }
   if (!added) {
