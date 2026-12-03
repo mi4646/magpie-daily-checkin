@@ -4,3 +4,4 @@ browser-profile/
 node_modules/
 *.log
 .DS_Store
+.impeccable/
