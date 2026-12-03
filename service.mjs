@@ -243,11 +243,34 @@ async function readBody(req) {
   return Buffer.concat(chunks).toString("utf8")
 }
 
-const STATIC = {
+const STATIC_FILES = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/icon.svg": ["icon.svg", "image/svg+xml"],
+}
+// Serve any file inside these subdirectories of app/, so ES modules added by
+// the frontend don't need to be registered one by one.
+const STATIC_DIRS = ["lib", "modules"]
+function staticEntry(pathname) {
+  if (STATIC_FILES[pathname]) return STATIC_FILES[pathname]
+  for (const dir of STATIC_DIRS) {
+    const prefix = `/${dir}/`
+    if (pathname.startsWith(prefix)) {
+      const file = pathname.slice(prefix.length)
+      if (!file || file.includes("..")) return null
+      const ext = file.slice(file.lastIndexOf(".")).toLowerCase()
+      const mime = {
+        ".js": "text/javascript; charset=utf-8",
+        ".mjs": "text/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".svg": "image/svg+xml",
+        ".json": "application/json; charset=utf-8",
+      }[ext]
+      return mime ? [`${dir}/${file}`, mime] : null
+    }
+  }
+  return null
 }
 
 export function createHandler({ token, options, port }) {
@@ -342,7 +365,7 @@ export function createHandler({ token, options, port }) {
       }
 
       if (req.method !== "GET" && req.method !== "HEAD") return text(res, 405, "method not allowed")
-      const entry = STATIC[url.pathname]
+      const entry = staticEntry(url.pathname)
       if (!entry) return text(res, 404, "not found")
       let body = await readFile(join(APP, entry[0]), "utf8")
       if (entry[0] === "index.html") body = body.replaceAll("__CHECKIN_TOKEN__", token)

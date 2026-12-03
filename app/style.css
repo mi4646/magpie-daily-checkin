@@ -355,6 +355,17 @@ dialog menu {
   color: var(--danger);
 }
 
+.toast .undo {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 20px 14px 48px;
