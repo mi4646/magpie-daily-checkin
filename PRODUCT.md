@@ -25,7 +25,7 @@ Runs as a Magpie page plugin on Windows; the sandboxed page hands off to a loopb
 ## Capabilities and Constraints
 
 - The repo ships no personal provider list; users import site origins from Magpie's providers.json (deduped by domain) or add links manually.
-- Links carry name, https URL, group, note, enabled flag, and order; delete asks for confirmation and can be undone.
+- Links carry name, https URL, group, note, enabled flag, and order; disabled links sort after enabled ones within their group. Delete asks for confirmation and can be undone.
 - Only https URLs without embedded credentials are accepted. The server enforces Host, Origin, and a per-process token, and caps the list at 200 links.
 - The frontend is plain ES modules and CSS: no build step, no CDN, no runtime dependency. The local service serves the files.
 - Data lives in links.json under the Magpie config directory (or a configured dataDir); upgrading plugin code must not lose it.

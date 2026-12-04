@@ -1,5 +1,5 @@
 // Entry point: host theme/tokens, event wiring, initial load.
-import { state, session } from "./lib/store.js"
+import { state, session, canReorder } from "./lib/store.js"
 import { render, toast } from "./lib/view.js"
 import {
   load,
@@ -163,10 +163,16 @@ groupsEl.addEventListener("dragstart", (event) => {
 groupsEl.addEventListener("dragover", (event) => {
   const target = event.target.closest(".card")
   if (!dragId || !target) return
+  const dragged = state.links.find((link) => link.id === dragId)
+  const landing = state.links.find((link) => link.id === target.dataset.id)
+  if (target.dataset.id === dragId || !canReorder(dragged, landing)) {
+    for (const card of groupsEl.querySelectorAll(".card")) card.classList.remove("drop-target")
+    return
+  }
   event.preventDefault()
   event.dataTransfer.dropEffect = "move"
   for (const card of groupsEl.querySelectorAll(".card")) {
-    card.classList.toggle("drop-target", card === target && card.dataset.id !== dragId)
+    card.classList.toggle("drop-target", card === target)
   }
 })
 

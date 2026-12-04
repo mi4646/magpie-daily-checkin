@@ -6,6 +6,8 @@ import {
   newId,
   normalizeUrl,
   cleanupGroups,
+  sortLinks,
+  canReorder,
   snapshot,
   restore,
   enqueueSave,
@@ -40,7 +42,7 @@ export async function load() {
   const data = await api("GET", "/api/links")
   state.version = data.version
   state.groups = data.groups
-  state.links = data.links
+  state.links = sortLinks(data.links)
   renderNow()
 }
 
@@ -48,6 +50,7 @@ export async function load() {
 // the caller mutated state, then re-renders.
 function save(before) {
   cleanupGroups()
+  state.links = sortLinks(state.links)
   return enqueueSave(async () => {
     try {
       const data = await api("POST", "/api/links", state)
@@ -138,6 +141,7 @@ export async function toggleEnabled(link, checked) {
     session.opened.delete(link.id)
     session.failed.delete(link.id)
   }
+  state.links = sortLinks(state.links)
   renderNow()
   await save(before)
 }
@@ -146,7 +150,7 @@ export async function move(link, delta) {
   if (session.running) return
   const sameGroup = state.links.filter((item) => item.group === link.group)
   const next = sameGroup[sameGroup.indexOf(link) + delta]
-  if (!next) return
+  if (!canReorder(link, next)) return
   const before = snapshot()
   const a = state.links.indexOf(link)
   const b = state.links.indexOf(next)
@@ -159,7 +163,7 @@ export async function reorder(draggedId, targetId) {
   if (session.running || draggedId === targetId) return
   const dragged = state.links.find((link) => link.id === draggedId)
   const target = state.links.find((link) => link.id === targetId)
-  if (!dragged || !target || dragged.group !== target.group) return
+  if (!dragged || !canReorder(dragged, target)) return
   const before = snapshot()
   state.links = state.links.filter((link) => link.id !== draggedId)
   const targetIndex = state.links.findIndex((link) => link.id === targetId)
@@ -210,6 +214,7 @@ export async function saveEdit(card) {
   Object.assign(link, { name, url: url.href, group, note })
   if (!state.groups.includes(group)) state.groups.push(group)
   session.editingId = null
+  state.links = sortLinks(state.links)
   renderNow()
   await save(before)
 }
@@ -230,6 +235,7 @@ export async function deleteLink(link) {
     const undoBefore = snapshot()
     state.links.splice(index, 0, link)
     cleanupGroups()
+    state.links = sortLinks(state.links)
     renderNow()
     await save(undoBefore)
   })
@@ -272,6 +278,7 @@ export async function submitAdd(event) {
   state.links.push({ id: newId(), name, url: url.href, group, note, enabled: true })
   if (!state.groups.includes(group)) state.groups.push(group)
   addDialog.close()
+  state.links = sortLinks(state.links)
   renderNow()
   await save(before)
 }
@@ -320,6 +327,7 @@ export async function importSelected() {
     return
   }
   importDialog.close()
+  state.links = sortLinks(state.links)
   renderNow()
   await save(before)
   toast(`已导入 ${added} 个供应商`)

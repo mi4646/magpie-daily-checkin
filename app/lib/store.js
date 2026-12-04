@@ -35,6 +35,35 @@ export function normalizeUrl(value) {
   }
 }
 
+// Stable partition within each group: enabled links first, disabled after.
+// Items are written back into their original slots, so group interleaving in
+// the flat array is preserved and enabled-to-enabled order never changes.
+export function sortLinks(links) {
+  const slots = new Map()
+  links.forEach((link, index) => {
+    if (!slots.has(link.group)) slots.set(link.group, [])
+    slots.get(link.group).push(index)
+  })
+  const result = links.slice()
+  for (const indices of slots.values()) {
+    const entries = indices.map((index) => links[index])
+    const ordered = [
+      ...entries.filter((link) => link.enabled),
+      ...entries.filter((link) => !link.enabled),
+    ]
+    indices.forEach((index, position) => {
+      result[index] = ordered[position]
+    })
+  }
+  return result
+}
+
+// Same group and same enabled state: the only moves that keep the
+// enabled-before-disabled partition intact.
+export function canReorder(from, to) {
+  return Boolean(from && to && from.group === to.group && from.enabled === to.enabled)
+}
+
 export function cleanupGroups() {
   state.groups = state.groups.filter((group) => state.links.some((link) => link.group === group))
   for (const link of state.links) {
