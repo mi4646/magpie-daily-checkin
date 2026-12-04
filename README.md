@@ -21,6 +21,14 @@
 https://github.com/mi4646/magpie-daily-checkin
 ```
 
+## 更新
+
+- **从 GitHub 安装的插件**：Magpie 会自动更新。启动约 30 秒后、之后每小时，它会比较仓库最新 commit 和已安装的版本；插件设置里的自动更新开着时，发现新 commit 就自动重装并重启插件，不用手动操作。也可以在插件页面点「检查更新」。
+- **用本地文件夹加载的插件**：代码是原地读取的，更新文件后，在 Magpie 里把插件关掉再打开即可重新加载。
+- 更新只替换插件代码，`links.json` 在 Magpie 配置目录里，不受影响。
+- GitHub 匿名请求每小时有次数限制；如果「检查更新」提示被限流，等一会儿再试，或在 Magpie 的 Settings › Network and sharing 里填一个 GitHub token。
+- 发布新版本：改 `package.json` 的 `version`，提交并推送到 GitHub；Magpie 仍按仓库 commit 判断更新，版本号只是方便在插件页面辨认。
+
 ## 从 Magpie 导入供应商
 
 仓库不自带任何个人供应商清单。第一次使用时：
