@@ -11,8 +11,8 @@
 //
 // Loopback only. Writes and opens need the per-process token embedded in
 // the interface HTML, and every request must carry this service's Host.
-import { createServer } from "node:http"
-import { execFile } from "node:child_process"
+import { createServer, request } from "node:http"
+import { execFile, spawn } from "node:child_process"
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto"
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
@@ -27,10 +27,9 @@ const MAX_BODY = 1024 * 1024
 const OPEN_GAP_MS = 400
 const TOKEN_HEADER = "x-daily-checkin-token"
 // Magpie can start two plugin hosts at once (a temporary one while the real
-// one starts). The loser of the port race must wait for the temporary host
-// to exit instead of failing the plugin load.
-const RETRY_MS = 1000
-const RETRY_TRIES = 15
+// one starts), and a retired host may keep serving for minutes. Only one
+// host may own the port; the others wait and take it when it frees.
+const RETRY_MS = 100
 
 // The repository ships with no personal provider list. Users import the
 // provider sites they already configured in this machine's Magpie.
@@ -205,6 +204,18 @@ function openUrl(url) {
       : process.platform === "darwin"
         ? ["open", [url]]
         : ["xdg-open", [url]]
+  if (process.platform === "win32") {
+    // Windows may wait on a cold browser's shell handoff; its exit code
+    // doesn't tell whether the page opened.
+    return new Promise((resolvePromise, reject) => {
+      const child = spawn(command, args, { windowsHide: true, stdio: "ignore" })
+      child.once("error", reject)
+      child.once("spawn", () => {
+        child.unref()
+        resolvePromise()
+      })
+    })
+  }
   return new Promise((resolvePromise, reject) => {
     execFile(command, args, { windowsHide: true, timeout: 15000 }, (error) =>
       error ? reject(error) : resolvePromise(),
@@ -317,7 +328,8 @@ export function createHandler({ token, options, port }) {
     }
 
     try {
-      if (url.pathname === "/api/health") return json(res, 200, { ok: true })
+      if (url.pathname === "/api/health")
+        return json(res, 200, { ok: true, app: "magpie-daily-checkin" })
 
       if (url.pathname === "/api/links") {
         if (!tokenOK(req)) return text(res, 403, "令牌无效")
@@ -381,48 +393,95 @@ export function createHandler({ token, options, port }) {
   }
 }
 
+// Whether another host already answers the page's port. The page can load
+// from it while this host waits to take the port over.
+function servesHealth(port) {
+  return new Promise((resolvePromise) => {
+    const req = request(
+      { host: "127.0.0.1", port, path: "/api/health", timeout: 500 },
+      (res) => {
+        let body = ""
+        res.setEncoding("utf8")
+        res.on("data", (chunk) => {
+          body += chunk
+        })
+        res.on("end", () => {
+          let health = null
+          try {
+            health = JSON.parse(body)
+          } catch {
+            /* not this service */
+          }
+          resolvePromise(res.statusCode === 200 && health?.ok === true && health?.app === "magpie-daily-checkin")
+        })
+        res.on("aborted", () => resolvePromise(false))
+        res.on("error", () => resolvePromise(false))
+        res.on("close", () => {
+          if (!res.complete) resolvePromise(false)
+        })
+      },
+    )
+    req.on("timeout", () => {
+      req.destroy()
+      resolvePromise(false)
+    })
+    req.on("error", () => resolvePromise(false))
+    req.end()
+  })
+}
+
 export function startService(options = {}) {
   const requested = Number(options.port)
   const port =
     Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : DEFAULT_PORT
   const retryMs = Number(options.retryMs) >= 0 ? Number(options.retryMs) : RETRY_MS
-  const retryTries = Number(options.retryTries) >= 0 ? Number(options.retryTries) : RETRY_TRIES
   const token = randomBytes(32).toString("hex")
   const server = createServer(createHandler({ token, options, port }))
   return new Promise((resolvePromise) => {
     let tries = 0
-    let settled = false
-    const attempt = () => server.listen(port, "127.0.0.1")
+    let owns = false
+    let closed = false
+    let resolved = false
+    const resolve = (value) => {
+      if (resolved) return
+      resolved = true
+      resolvePromise(value)
+    }
+    const close = () =>
+      new Promise((done) => {
+        closed = true
+        server.close(() => done())
+      })
+    const attempt = () => {
+      if (!closed) server.listen({ port, host: "127.0.0.1", exclusive: true })
+    }
     server.on("listening", () => {
-      if (settled) return
-      settled = true
+      owns = true
       const actual = server.address().port
       console.log(
         `[daily-checkin] listening on http://127.0.0.1:${actual}/, data ${linksPath(options)}`,
       )
-      resolvePromise({
-        server,
-        port: actual,
-        close: () => new Promise((done) => server.close(done)),
-      })
+      resolve({ server, port: actual, close })
     })
-    server.on("error", (error) => {
-      if (settled) return
-      if (error.code === "EADDRINUSE" && tries < retryTries) {
+    server.on("error", async (error) => {
+      if (owns) return
+      if (error.code === "EADDRINUSE") {
         tries += 1
-        if (tries === 1) {
+        // A host still serving the port is enough for the page: the plugin
+        // loads, and this host takes the port over when that one stops.
+        if (!resolved && (await servesHealth(port))) {
+          resolve({ server, port, close, shared: true })
+        }
+        if (tries === 1 || tries % 120 === 0) {
           console.warn(
             `[daily-checkin] port ${port} is busy (another plugin host may be starting); retrying`,
           )
         }
-        setTimeout(attempt, retryMs)
+        if (!closed) setTimeout(attempt, retryMs)
         return
       }
-      // Do not fail the plugin load: another host may own the port and be
-      // serving the page, or the user can change the port in settings.
       console.error(`[daily-checkin] could not listen on 127.0.0.1:${port}: ${error.message}`)
-      settled = true
-      resolvePromise(null)
+      resolve(null)
     })
     attempt()
   })

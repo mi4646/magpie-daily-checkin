@@ -77,7 +77,7 @@ package.json  index.mjs  service.mjs  page/  app/
   - Linux：`xdg-open <url>`
 - 写操作和打开操作需要服务启动时生成的随机令牌；服务同时校验 `Host` 和 `Origin`。
 - 只允许 `https://`、不含账号密码的链接。
-- 如果 3497 被占用，在 Magpie 的插件设置里改 `port`，然后关掉插件再打开。
+- 如果 3497 被其他程序占用，在 Magpie 的插件设置里改 `port`，然后关掉插件再打开。
 - Magpie 可能同时启动两个插件宿主；后启动的那个会在端口被占用时自动重试，不会因此把插件标记为加载失败。
 
 ## 已知限制

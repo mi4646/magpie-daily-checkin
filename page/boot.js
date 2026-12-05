@@ -3,7 +3,14 @@
 // theme and language.
 (async () => {
   const status = document.getElementById("status")
+  const params = new URLSearchParams(location.search)
+  const retry = Number(params.get("retry")) || 0
+  const MAX_RETRIES = 6
   try {
+    if (retry > MAX_RETRIES) {
+      status.textContent = "本地服务还没有就绪。请关闭这个页面再打开一次。"
+      return
+    }
     let theme = null
     try {
       theme = await window.magpie?.ready
@@ -42,9 +49,17 @@
     }
     const url = new URL(service, location.href)
     url.searchParams.set("uiOrigin", url.origin)
+    // The service page comes back here when it cannot reach its own service
+    // (it died with an older host): this page asks Magpie to bring the host
+    // up again, then tries the service once more.
+    url.searchParams.set("back", location.href)
+    url.searchParams.set("retry", String(retry))
     if (theme?.dark) url.searchParams.set("theme", "dark")
     if (theme?.lang) url.searchParams.set("lang", String(theme.lang))
     if (theme?.tokens) url.searchParams.set("tokens", JSON.stringify(theme.tokens))
+    // A host taking over from a retired one may need a retry or two: give it
+    // a moment before the frame leaves Magpie's page.
+    await new Promise((resolve) => setTimeout(resolve, retry > 0 ? 1000 : 250))
     location.replace(url.href)
   } catch (error) {
     status.textContent = `连接失败：${String(error?.message || error)}`

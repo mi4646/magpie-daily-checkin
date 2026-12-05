@@ -216,6 +216,24 @@ addDialog.addEventListener("click", (event) => {
 addForm.addEventListener("submit", submitAdd)
 
 load().catch((error) => {
+  // The service died with an older plugin host: reopen the page that starts
+  // a host, then try the service again. MAX_RETRIES matches boot.js.
+  const back = params.get("back")
+  const retry = Number(params.get("retry")) || 0
+  if (back && retry < 6) {
+    let next = null
+    try {
+      next = new URL(back, location.href)
+    } catch {
+      /* not a URL: show the error */
+    }
+    if (next) {
+      next.searchParams.set("retry", String(retry + 1))
+      document.getElementById("subline").textContent = "正在重新连接本地服务…"
+      setTimeout(() => location.replace(next.href), 800)
+      return
+    }
+  }
   document.getElementById("subline").textContent = `读取失败：${error.message}`
   toast(`读取失败：${error.message}`, true)
 })
