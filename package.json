@@ -25,11 +25,6 @@
         "option": "port"
       }
     },
-    "options": {
-      "port": 3497,
-      "dataDir": "",
-      "browser": ""
-    },
     "permissions": []
   }
 }

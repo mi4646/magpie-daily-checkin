@@ -58,7 +58,7 @@ https://github.com/mi4646/magpie-daily-checkin
 
 ## 数据存放位置
 
-所有数据保存在 Magpie 配置目录下（默认 `%USERPROFILE%\.config\magpie\daily-checkin\`；可在 Magpie 插件设置中修改 `dataDir` 换目录）：
+所有数据保存在 Magpie 配置目录下（默认 `%USERPROFILE%\.config\magpie\daily-checkin\`）：
 
 - `links.json`：链接、分组、备注和签到方式。
 - `settings.json`：自动签到的开关和时间设置。
@@ -76,7 +76,7 @@ package.json  index.mjs  service.mjs  lib/  page/  app/
 - **全部签到**：按清单顺序对已启用且已适配的站点逐个签到，站点间随机等待 1–3 秒。缺少凭据或凭据过期的站点会被跳过并标为 **需登录**，不会自动弹出登录窗口。全部结束后显示汇总提示。
 - **全部打开**：按清单顺序在默认浏览器里逐个打开所有启用链接，间隔约 400 毫秒；页头进度条和卡片状态会同步更新，失败项单独标记。
 - **签到 / 重试**：卡片上的主按钮。凭据缺失或过期时会打开该站的登录等待窗口，登录成功后自动继续签到；其他失败显示站点返回的原因。手动签到失败不会自动重试。
-- **登录**：随时为站点重新抓取会话。插件会打开独立的 Chromium 窗口（Chrome / Edge / Brave / Vivaldi / Chromium，使用专用 profile），你在窗口中完成站点登录即可；检测到登录成功后窗口会自动关闭。如果未自动检测到浏览器，可在插件选项中把 `browser` 设置为浏览器可执行文件的完整路径。
+- **登录**：随时为站点重新抓取会话。插件会打开独立的 Chromium 窗口（Chrome / Edge / Brave / Vivaldi / Chromium，使用专用 profile），你在窗口中完成站点登录即可；检测到登录成功后窗口会自动关闭。如果未自动检测到浏览器，可在 Magpie 的 `plugins.json` 插件条目里把 `browser` 设置为浏览器可执行文件的完整路径。
 - **重新探测**：对不支持或不可达的站点重新请求 `/api/status`。
 - **自动签到**：默认开启，默认按北京时间在每天 `08:00–10:00` 之间随机选一个时刻整轮执行；也可以在设置里切换为固定时间。如果错过设定的时间（电脑或 Magpie 没运行），下次启动或打开页面后会补跑当天未完成的站点。网络错误 / 429 / 5xx 属于临时失败，当天稍后最多自动重试 2 次；登录过期、Turnstile 和业务失败不会自动重试。
 - **编辑**：鼠标悬停卡片后点铅笔即可在卡片内编辑。可修改名称、网址、分组、备注和 **签到方式**（自动探测 / 关闭接口签到 / New API）；已保存登录凭据时可在编辑里点 **清除登录**。
@@ -93,7 +93,7 @@ package.json  index.mjs  service.mjs  lib/  page/  app/
 - 只接受不带账号密码的 `https://` 链接；探测和签到请求只会访问已保存链接所属站点的源站。
 - 登录凭据只保存在 `credentials.json`（`0600`），不会返回给页面，也不会写入日志；页面只能看到是否已保存登录。
 - 独立浏览器 profile 位于 Windows 的 `%LOCALAPPDATA%\magpie\daily-checkin-browser-profile`，或 macOS / Linux 的 `~/.config/magpie/daily-checkin-browser-profile`，与 EMRank 插件的 profile 分开。
-- 如果 3497 端口被其他程序占用，可在 Magpie 插件设置中修改 `port`，然后关闭并重新打开插件。
+- 如果 3497 端口被其他程序占用，可在 Magpie 的 `plugins.json` 插件条目里修改 `port`，然后关闭并重新打开插件。
 - Magpie 可能同时启动两个插件宿主；后启动的宿主在端口被占用时会自动重试而不会加载失败，只有拿到端口的宿主运行自动签到定时器。
 
 ## 本地测试

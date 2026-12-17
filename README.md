@@ -58,7 +58,7 @@ The built-in adapter is **New API**. It reads `GET /api/status` for `checkin_ena
 
 ## Data storage
 
-All data lives under Magpie's config directory (by default `%USERPROFILE%\.config\magpie\daily-checkin\`; set `dataDir` in Magpie's plugin settings to use another directory):
+All data lives under Magpie's config directory (by default `%USERPROFILE%\.config\magpie\daily-checkin\`):
 
 - `links.json` — links, groups, notes, and check-in mode.
 - `settings.json` — auto check-in switch and time settings.
@@ -76,7 +76,7 @@ package.json  index.mjs  service.mjs  lib/  page/  app/
 - **Check in all**: checks in enabled and adapted sites in list order, waiting 1–3 seconds randomly between sites. Sites without a credential or with an expired credential are skipped and marked **Login needed**; no login window pops up automatically. A summary toast appears at the end.
 - **Open all**: opens every enabled link in list order in the default browser, about 400 ms apart. The hero progress strip and card statuses update as each link opens, and failures are marked separately.
 - **Check in / Retry**: the primary button on a card. If the credential is missing or expired, the site's login waiting dialog opens and check-in continues automatically after login. Other failures show the reason returned by the site. A manual check-in failure is not retried automatically.
-- **Log in**: captures a new session for the site at any time. It opens a dedicated Chromium window (Chrome / Edge / Brave / Vivaldi / Chromium, using a dedicated profile) where you complete the site login; the window closes automatically once the session is detected. If no browser is detected, set `browser` in the plugin options to the full path of a browser executable.
+- **Log in**: captures a new session for the site at any time. It opens a dedicated Chromium window (Chrome / Edge / Brave / Vivaldi / Chromium, using a dedicated profile) where you complete the site login; the window closes automatically once the session is detected. If no browser is detected, set `browser` in the plugin entry in Magpie's `plugins.json` to the full path of a browser executable.
 - **Re-probe**: probes `/api/status` again for unsupported or unreachable sites.
 - **Auto check-in**: enabled by default, with one random time per Beijing day between `08:00` and `10:00` for the whole run; you can switch to a fixed time in the settings dialog. If the time is missed (computer or Magpie was off), unfinished sites for that day run on the next startup or when the page opens. Transient failures (network errors / 429 / 5xx) are retried up to two more times later that day; expired logins, Turnstile, and business failures are not retried automatically.
 - **Edit**: hover a card and click the pencil to edit inline. You can change the name, URL, group, note, and **Check-in mode** (Auto-detect / Check-in off / New API). If a credential is saved, **Clear login** is available in the editor.
@@ -93,7 +93,7 @@ package.json  index.mjs  service.mjs  lib/  page/  app/
 - Only `https://` links without embedded credentials are accepted. Probing and check-in requests only go to the origin of a saved link.
 - Login credentials are stored only in `credentials.json` (`0600`), never returned to the page, and never logged. The page only sees whether a login is saved.
 - The dedicated browser profile is at `%LOCALAPPDATA%\magpie\daily-checkin-browser-profile` on Windows or `~/.config/magpie/daily-checkin-browser-profile` on macOS / Linux, separate from the EMRank plugin's profile.
-- If port 3497 is taken by another program, change `port` in Magpie's plugin settings, then turn the plugin off and on again.
+- If port 3497 is taken by another program, set `port` in the plugin entry in Magpie's `plugins.json`, then turn the plugin off and on again.
 - Magpie may start two plugin hosts at once. A later host retries when the port is busy instead of failing to load; only the host that owns the port runs the auto check-in scheduler.
 
 ## Local tests
