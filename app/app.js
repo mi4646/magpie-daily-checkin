@@ -17,6 +17,21 @@ import {
   submitAdd,
   openImport,
   importSelected,
+  isBusy,
+  loadCheckin,
+  refreshCheckin,
+  probeAll,
+  signAll,
+  signOne,
+  loginOne,
+  reprobeOne,
+  clearCredential,
+  cancelLogin,
+  openScheduleDialog,
+  closeScheduleDialog,
+  setScheduleMode,
+  saveSchedule,
+  updateSchedulePreview,
 } from "./lib/actions.js"
 
 const params = new URLSearchParams(location.search)
@@ -104,7 +119,7 @@ const importDialog = document.getElementById("import-dialog")
 groupsEl.addEventListener("click", (event) => {
   const control = event.target.closest("[data-act]")
   if (!control) {
-    if (session.running || event.target.closest("input,label,button,.edit-form,.switch")) return
+    if (isBusy() || event.target.closest("input,label,button,.edit-form,.switch,.checkin-wrap,.foot-right")) return
     const card = event.target.closest(".card")
     if (!card) return
     const link = state.links.find((item) => item.id === card.dataset.id)
@@ -116,6 +131,10 @@ groupsEl.addEventListener("click", (event) => {
   if (!link) return
   const act = control.dataset.act
   if (act === "open") return openOne(link)
+  if (act === "sign") return signOne(link)
+  if (act === "login") return loginOne(link)
+  if (act === "reprobe") return reprobeOne(link)
+  if (act === "clear-credential") return clearCredential(link)
   if (act === "edit") return startEdit(link)
   if (act === "cancel") return cancelEdit()
   if (act === "save") return saveEdit(card)
@@ -132,7 +151,7 @@ groupsEl.addEventListener("change", (event) => {
 
 groupsEl.addEventListener("keydown", (event) => {
   const grip = event.target.closest(".grip")
-  if (!grip || session.running) return
+  if (!grip || isBusy()) return
   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
   event.preventDefault()
   const card = grip.closest(".card")
@@ -149,7 +168,7 @@ groupsEl.addEventListener("keydown", (event) => {
 let dragId = null
 groupsEl.addEventListener("dragstart", (event) => {
   const grip = event.target.closest(".grip")
-  if (!grip || session.running) {
+  if (!grip || isBusy()) {
     event.preventDefault()
     return
   }
@@ -196,13 +215,15 @@ groupsEl.addEventListener("dragend", () => {
 
 stripEl.addEventListener("click", (event) => {
   const seg = event.target.closest(".seg")
-  if (!seg || session.running) return
+  if (!seg || isBusy()) return
   const link = state.links.find((item) => item.id === seg.dataset.id)
   if (link) openOne(link)
 })
 
 document.getElementById("add").addEventListener("click", openAddDialog)
 document.getElementById("open-all").addEventListener("click", openAll)
+document.getElementById("sign-all").addEventListener("click", signAll)
+document.getElementById("auto-schedule").addEventListener("click", openScheduleDialog)
 document.getElementById("import").addEventListener("click", openImport)
 document.getElementById("import-cancel").addEventListener("click", () => importDialog.close())
 document.getElementById("import-add").addEventListener("click", importSelected)
@@ -215,7 +236,65 @@ addDialog.addEventListener("click", (event) => {
 })
 addForm.addEventListener("submit", submitAdd)
 
-load().catch((error) => {
+const scheduleDialog = document.getElementById("schedule-dialog")
+const scheduleForm = document.getElementById("schedule-form")
+const scheduleClose = document.getElementById("schedule-close")
+const scheduleCancel = document.getElementById("schedule-cancel")
+if (scheduleClose) scheduleClose.addEventListener("click", closeScheduleDialog)
+if (scheduleCancel) scheduleCancel.addEventListener("click", closeScheduleDialog)
+if (scheduleForm) {
+  scheduleForm.addEventListener("submit", saveSchedule)
+  scheduleForm.addEventListener("input", updateSchedulePreview)
+  scheduleForm.addEventListener("change", updateSchedulePreview)
+}
+if (scheduleDialog) {
+  for (const button of scheduleDialog.querySelectorAll("[data-mode]")) {
+    button.addEventListener("click", () => setScheduleMode(button.dataset.mode))
+  }
+  scheduleDialog.addEventListener("click", (event) => {
+    if (event.target === scheduleDialog) closeScheduleDialog()
+  })
+}
+
+const loginDialog = document.getElementById("login-dialog")
+const loginClose = document.getElementById("login-close")
+const loginCancel = document.getElementById("login-cancel")
+if (loginClose) loginClose.addEventListener("click", cancelLogin)
+if (loginCancel) loginCancel.addEventListener("click", cancelLogin)
+if (loginDialog) {
+  loginDialog.addEventListener("click", (event) => {
+    if (event.target === loginDialog) cancelLogin()
+  })
+  loginDialog.addEventListener("cancel", (event) => {
+    event.preventDefault()
+    cancelLogin()
+  })
+}
+
+async function startCheckin() {
+  try {
+    await loadCheckin()
+  } catch (error) {
+    toast(`读取签到状态失败：${error.message}`, true)
+  }
+  await probeAll()
+}
+
+setInterval(() => {
+  if (document.visibilityState !== "visible") return
+  if (document.querySelector("dialog[open]")) return
+  refreshCheckin().catch(() => {})
+}, 20000)
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !document.querySelector("dialog[open]")) {
+    refreshCheckin().catch(() => {})
+  }
+})
+
+load()
+  .then(() => startCheckin())
+  .catch((error) => {
   // The service died with an older plugin host: reopen the page that starts
   // a host, then try the service again. MAX_RETRIES matches boot.js.
   const back = params.get("back")

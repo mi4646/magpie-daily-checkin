@@ -18,6 +18,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, isAbsolute, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { adapters } from "./lib/adapters.mjs"
+import { createCheckinManager } from "./lib/checkin.mjs"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const APP = join(HERE, "app")
@@ -125,10 +127,17 @@ function cleanUrl(value) {
   return url.href
 }
 
+const CHECKIN_MODES = new Set(["auto", "off", ...adapters.map((adapter) => adapter.id)])
+
 function normalizeLink(raw) {
   if (!raw || typeof raw !== "object") throw new Error("条目格式不正确")
   const name = cleanText(raw.name, 80)
   if (!name) throw new Error("名称不能为空")
+  const checkinMode =
+    raw.checkinMode === undefined || raw.checkinMode === null || raw.checkinMode === ""
+      ? "auto"
+      : String(raw.checkinMode)
+  if (!CHECKIN_MODES.has(checkinMode)) throw new Error("不支持的签到方式")
   return {
     id: cleanText(raw.id, 64) || randomUUID(),
     name,
@@ -136,6 +145,7 @@ function normalizeLink(raw) {
     group: cleanText(raw.group, 40) || DEFAULT_GROUP,
     note: cleanText(raw.note, 200),
     enabled: raw.enabled !== false,
+    checkinMode,
   }
 }
 
@@ -194,6 +204,14 @@ async function loadState(options) {
     const seeded = defaultState()
     await saveState(options, seeded)
     return seeded
+  }
+}
+
+async function readLinksForAuto(options) {
+  try {
+    return normalizeState(JSON.parse(await readFile(linksPath(options), "utf8"))).links
+  } catch {
+    return []
   }
 }
 
@@ -284,9 +302,15 @@ function staticEntry(pathname) {
   return null
 }
 
-export function createHandler({ token, options, port }) {
+export function createHandler({ token, options, port, checkin = null }) {
   const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`])
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
+  const manager =
+    checkin ||
+    createCheckinManager({
+      dataDir: dirname(linksPath(options)),
+      options,
+    })
   const hostOK = (req) => hosts.has(String(req.headers.host || "").toLowerCase())
   const originOK = (req) => {
     const origin = req.headers.origin
@@ -335,11 +359,90 @@ export function createHandler({ token, options, port }) {
         if (!tokenOK(req)) return text(res, 403, "令牌无效")
         if (req.method === "GET") return json(res, 200, await loadState(options))
         if (req.method === "POST") {
+          const previous = await readLinksForAuto(options)
           const state = normalizeState(JSON.parse(await readBody(req)))
           await saveState(options, state)
+          const previousById = new Map(previous.map((link) => [link.id, link]))
+          for (const link of state.links) {
+            const old = previousById.get(link.id)
+            if (!old || old.url !== link.url || old.checkinMode !== link.checkinMode) {
+              manager.probes.delete(link.id)
+            }
+          }
+          await manager.pruneLinks(state.links)
+          manager.kick(state.links)
           return json(res, 200, state)
         }
         return text(res, 405, "method not allowed")
+      }
+
+      if (url.pathname === "/api/checkin") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "GET") return text(res, 405, "method not allowed")
+        const links = await readLinksForAuto(options)
+        manager.kick(links)
+        return json(res, 200, await manager.snapshot(links))
+      }
+
+      if (url.pathname === "/api/checkin/probe") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const links = await readLinksForAuto(options)
+        const ids = Array.isArray(body.ids) ? body.ids : body.id ? [body.id] : undefined
+        const snapshot = await manager.probeLinks(links, { ids, force: body.force === true })
+        manager.kick(links)
+        return json(res, 200, snapshot)
+      }
+
+      if (url.pathname === "/api/checkin/run") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const links = await readLinksForAuto(options)
+        const ids = Array.isArray(body.ids) ? body.ids : body.id ? [body.id] : undefined
+        const result = await manager.runCheckin(links, ids, { auto: false, allowDisabled: false })
+        return json(res, 200, result)
+      }
+
+      if (url.pathname === "/api/checkin/settings") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const links = await readLinksForAuto(options)
+        const input = body.schedule && typeof body.schedule === "object" ? body.schedule : body
+        const snapshot = await manager.saveSettings(links, input)
+        manager.kick(links)
+        return json(res, 200, snapshot)
+      }
+
+      if (url.pathname === "/api/checkin/login") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const links = await readLinksForAuto(options)
+        const link = links.find((item) => item.id === String(body.id || ""))
+        if (!link) throw new Error("链接不存在")
+        await manager.startLogin(link)
+        return json(res, 200, await manager.snapshot(links))
+      }
+
+      if (url.pathname === "/api/checkin/login/cancel") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const cancelled = await manager.cancelLogin(String(body.id || ""))
+        return json(res, 200, { ok: true, cancelled })
+      }
+
+      if (url.pathname === "/api/checkin/credential/clear") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const links = await readLinksForAuto(options)
+        const link = links.find((item) => item.id === String(body.id || ""))
+        if (!link) throw new Error("链接不存在")
+        return json(res, 200, await manager.clearCredential(link, links))
       }
 
       if (url.pathname === "/api/providers") {
@@ -436,7 +539,13 @@ export function startService(options = {}) {
     Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : DEFAULT_PORT
   const retryMs = Number(options.retryMs) >= 0 ? Number(options.retryMs) : RETRY_MS
   const token = randomBytes(32).toString("hex")
-  const server = createServer(createHandler({ token, options, port }))
+  const checkinManager = createCheckinManager({
+    dataDir: dirname(linksPath(options)),
+    options,
+    loadLinks: () => readLinksForAuto(options),
+  })
+  const server = createServer(createHandler({ token, options, port, checkin: checkinManager }))
+  server.requestTimeout = 10 * 60_000
   return new Promise((resolvePromise) => {
     let tries = 0
     let owns = false
@@ -450,7 +559,10 @@ export function startService(options = {}) {
     const close = () =>
       new Promise((done) => {
         closed = true
-        server.close(() => done())
+        checkinManager.stopScheduler()
+        Promise.resolve(checkinManager.close())
+          .catch(() => {})
+          .finally(() => server.close(() => done()))
       })
     const attempt = () => {
       if (!closed) server.listen({ port, host: "127.0.0.1", exclusive: true })
@@ -461,6 +573,7 @@ export function startService(options = {}) {
       console.log(
         `[daily-checkin] listening on http://127.0.0.1:${actual}/, data ${linksPath(options)}`,
       )
+      checkinManager.startScheduler()
       resolve({ server, port: actual, close })
     })
     server.on("error", async (error) => {

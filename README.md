@@ -1,88 +1,107 @@
-# 每日签到（Magpie 本地插件）
+# Daily Check-in (Magpie local plugin)
 
-在 Magpie 里放一个「每日签到」页面：点一次「全部打开」，就把清单里启用的供应商网页依次交给系统默认浏览器打开。
+Adds a **Daily Check-in** page to Magpie. For adapted sites it calls the real check-in API; for every other site it still opens the check-in page in the system default browser with one click.
 
-它**只负责打开网页**，不读取、不保存账号、Cookie 或密码，也不判断签到是否成功。签到仍由你在供应商页面上完成。
+It **never reads account passwords or the API keys stored in Magpie's `providers.json`**. When API check-in needs a signed-in session, you click **Log in** and the plugin opens a dedicated browser window, captures the site's cookies / login token, and keeps them only on this machine.
 
-## 安装
+## Installation
 
-1. 打开 Magpie → Plugins（插件）→ 添加插件 / Add a plugin。
-2. 选择这个文件夹：
+1. Open Magpie → **Plugins** → **Add a plugin**.
+2. Choose this folder:
    `%USERPROFILE%\magpie-plugins\daily-checkin`
-3. 打开侧栏的「每日签到」页面。
+3. Open **Daily Check-in** in the sidebar.
 
-本地文件夹是原地加载的。改完代码后，在 Magpie 里把插件关掉再打开即可重新加载。
+A local folder is loaded in place. After changing code, turn the plugin off and on again in Magpie to reload it.
 
-## 从 GitHub 安装
+## Install from GitHub
 
-在 Magpie 的「添加插件」里填仓库地址：
+In Magpie's **Add a plugin**, enter the repository URL:
 
 ```
 https://github.com/mi4646/magpie-daily-checkin
 ```
 
-## 更新
+## Updates
 
-- **从 GitHub 安装的插件**：Magpie 会自动更新。启动约 30 秒后、之后每小时，它会比较仓库最新 commit 和已安装的版本；插件设置里的自动更新开着时，发现新 commit 就自动重装并重启插件，不用手动操作。也可以在插件页面点「检查更新」。
-- **用本地文件夹加载的插件**：代码是原地读取的，更新文件后，在 Magpie 里把插件关掉再打开即可重新加载。
-- 更新只替换插件代码，`links.json` 在 Magpie 配置目录里，不受影响。
-- GitHub 匿名请求每小时有次数限制；如果「检查更新」提示被限流，等一会儿再试，或在 Magpie 的 Settings › Network and sharing 里填一个 GitHub token。
-- 发布新版本：改 `package.json` 的 `version`，提交并推送到 GitHub；Magpie 仍按仓库 commit 判断更新，版本号只是方便在插件页面辨认。
+- **Plugins installed from GitHub**: Magpie updates them automatically. About 30 seconds after startup and then every hour, it compares the latest commit on the repository with the installed version. When auto-update is on in the plugin's settings, a new commit is reinstalled and the plugin restarted automatically. You can also click **Check for updates** on the plugin page.
+- **Plugins loaded from a local folder**: files are read in place. After updating the files, turn the plugin off and on again in Magpie to reload it.
+- Updates only replace plugin code. `links.json`, `settings.json`, `checkin-state.json`, and `credentials.json` live in Magpie's config directory and are untouched.
+- GitHub API requests without a token are rate-limited per hour. If **Check for updates** says it is rate-limited, wait a while or add a GitHub token in Magpie's **Settings › Network and sharing**.
+- To publish a new version, change `version` in `package.json`, commit, and push to GitHub. Magpie still detects updates by repository commit; the version number is only for recognition on the plugin page.
 
-## 从 Magpie 导入供应商
+## Import providers from Magpie
 
-仓库不自带任何个人供应商清单。第一次使用时：
+The repository ships no personal provider list. On first use:
 
-1. 点页面上的 **「从 Magpie 导入」**。
-2. 插件读取本机 Magpie 配置目录里的 `providers.json`，列出带有公开站点 URL 的供应商。
-3. 勾选要加入的供应商，点 **「导入选中」**。
+1. Click **Import from Magpie**.
+2. The plugin reads `providers.json` from the local Magpie config directory and lists providers that have a public site URL.
+3. Select the providers to add and click **Import selected**.
 
-导入时只读取 `providers.json` 里的**名称和站点 URL**，不会读取 API Key、模型、账号或其他字段；同一个站点会按域名去重。之后仍可以在「编辑」里改名称、网址、分组和备注。
+Import only reads **names and site URLs** from `providers.json` — never API keys, models, accounts, or other fields. Duplicate sites are deduplicated by domain. You can still change the name, URL, group, and note in **Edit** afterwards.
 
-## 数据存哪里
+## Supported sites
 
-链接、分组、备注保存在 Magpie 配置目录下：
+The built-in adapter is **New API**. It reads `GET /api/status` for `checkin_enabled`, `turnstile_check`, and the quota display settings, then calls `GET /api/user/checkin` for today's status and `POST /api/user/checkin` when a check-in is needed.
+
+- When New API is detected and check-in is enabled, the card shows today's status and a **Check in** button.
+- When the site has disabled check-in (`checkin_enabled=false`), the card shows **Check-in disabled**.
+- Sites protected by Cloudflare Turnstile still receive the normal POST; when rejected, the card shows **Web check-in needed** and you open the page to finish it manually.
+- **EMRank** is handled by its own Magpie plugin; this plugin does not duplicate it and marks that card **Handled by the EMRank plugin**.
+- Other site types such as Hiyo Free, Anyrouter, and 大肥鱼 are currently treated as plain web links. In **Edit** you can force a check-in mode or turn API check-in off.
+
+## Data storage
+
+All data lives under Magpie's config directory (by default `%USERPROFILE%\.config\magpie\daily-checkin\`; set `dataDir` in Magpie's plugin settings to use another directory):
+
+- `links.json` — links, groups, notes, and check-in mode.
+- `settings.json` — auto check-in switch and time settings.
+- `checkin-state.json` — today's results and the automatic run record (no multi-day history).
+- `credentials.json` — site session credentials captured after browser login, mode `0600`, used only on this machine and **never returned to the page**.
+
+This follows the official page-plugin convention (code in the plugin package, data in Magpie's config directory), so **upgrading or replacing plugin code never touches your data**. When upgrading, replace only these code files and never delete the data files:
 
 ```
-%USERPROFILE%\.config\magpie\daily-checkin\links.json
+package.json  index.mjs  service.mjs  lib/  page/  app/
 ```
 
-这是官方页面插件的惯例（代码在插件包，数据在 Magpie 配置目录），好处是**升级/替换插件代码不会碰数据**。第一次启动时如果文件不存在，会创建一个空清单。
+## Usage
 
-如果想把数据放到别处，在 Magpie 的插件设置里把 `dataDir` 改成目标目录；留空则使用上面的默认路径。
+- **Check in all**: checks in enabled and adapted sites in list order, waiting 1–3 seconds randomly between sites. Sites without a credential or with an expired credential are skipped and marked **Login needed**; no login window pops up automatically. A summary toast appears at the end.
+- **Open all**: opens every enabled link in list order in the default browser, about 400 ms apart. The hero progress strip and card statuses update as each link opens, and failures are marked separately.
+- **Check in / Retry**: the primary button on a card. If the credential is missing or expired, the site's login waiting dialog opens and check-in continues automatically after login. Other failures show the reason returned by the site. A manual check-in failure is not retried automatically.
+- **Log in**: captures a new session for the site at any time. It opens a dedicated Chromium window (Chrome / Edge / Brave / Vivaldi / Chromium, using a dedicated profile) where you complete the site login; the window closes automatically once the session is detected. If no browser is detected, set `browser` in the plugin options to the full path of a browser executable.
+- **Re-probe**: probes `/api/status` again for unsupported or unreachable sites.
+- **Auto check-in**: enabled by default, with one random time per Beijing day between `08:00` and `10:00` for the whole run; you can switch to a fixed time in the settings dialog. If the time is missed (computer or Magpie was off), unfinished sites for that day run on the next startup or when the page opens. Transient failures (network errors / 429 / 5xx) are retried up to two more times later that day; expired logins, Turnstile, and business failures are not retried automatically.
+- **Edit**: hover a card and click the pencil to edit inline. You can change the name, URL, group, note, and **Check-in mode** (Auto-detect / Check-in off / New API). If a credential is saved, **Clear login** is available in the editor.
+- **Add / enable & disable / reorder / delete / import from Magpie** behave as before. Disabled links do not take part in auto check-in or **Check in all**; deleting a link also clears that origin's credential and today's result.
 
-升级时只替换这些代码文件，不要删除 `links.json`：
+## Service and security
 
+- The local service listens only on `127.0.0.1:3497` and is not exposed to the network.
+- The Magpie page is sandboxed and cannot launch the system browser directly. It navigates to the local service, which opens pages through the OS protocol handler:
+  - Windows: `rundll32.exe url.dll,FileProtocolHandler <url>` (passed as an argument array, so `&` and `|` in URLs are not interpreted by a shell)
+  - macOS: `open <url>`
+  - Linux: `xdg-open <url>`
+- Write operations, opening links, and check-in endpoints require the random per-process token generated at service startup; the service also validates `Host` and `Origin`.
+- Only `https://` links without embedded credentials are accepted. Probing and check-in requests only go to the origin of a saved link.
+- Login credentials are stored only in `credentials.json` (`0600`), never returned to the page, and never logged. The page only sees whether a login is saved.
+- The dedicated browser profile is at `%LOCALAPPDATA%\magpie\daily-checkin-browser-profile` on Windows or `~/.config/magpie/daily-checkin-browser-profile` on macOS / Linux, separate from the EMRank plugin's profile.
+- If port 3497 is taken by another program, change `port` in Magpie's plugin settings, then turn the plugin off and on again.
+- Magpie may start two plugin hosts at once. A later host retries when the port is busy instead of failing to load; only the host that owns the port runs the auto check-in scheduler.
+
+## Local tests
+
+```bash
+node --test test/*.test.mjs
 ```
-package.json  index.mjs  service.mjs  page/  app/
-```
 
-## 使用
+## Known limitations
 
-- **全部打开**：按清单顺序逐个打开所有「启用」的链接，每个链接间隔约 400 毫秒；页头的进度条和卡片状态会逐条更新，失败的条目单独标红。
-- **打开**：点卡片，或卡片左下角的「打开」；停用的条目也可以单独打开。
-- **添加**：页头的「添加」，填名称、网址、分组、备注。网址只接受 `https://`。
-- **编辑**：鼠标悬停卡片，点铅笔；在卡片里直接改，保存后写回本机。
-- **启用/停用**：卡片右上角的开关；停用的条目不参与「全部打开」，并自动排在各自分组的末尾；重新启用后回到该组启用条目的末尾。
-- **排序**：拖卡片右侧的手柄，或聚焦手柄后按 ↑ / ↓；只在同一分组、同一启用状态的条目之间移动。
-- **删除**：悬停卡片点垃圾桶；在底部提示条里点「撤销」可以恢复。
-- **从 Magpie 导入**：从本机 `providers.json` 批量加入供应商站点。
-
-## 服务与安全
-
-- 本地服务只监听 `127.0.0.1:3497`，不对外网开放。
-- 页面是 Magpie 的沙箱页，不能直接调系统浏览器；它跳转到本地服务，由服务调用系统协议处理器：
-  - Windows：`rundll32.exe url.dll,FileProtocolHandler <url>`（参数数组传入，URL 里的 `&`、`|` 不会被 shell 解析）
-  - macOS：`open <url>`
-  - Linux：`xdg-open <url>`
-- 写操作和打开操作需要服务启动时生成的随机令牌；服务同时校验 `Host` 和 `Origin`。
-- 只允许 `https://`、不含账号密码的链接。
-- 如果 3497 被其他程序占用，在 Magpie 的插件设置里改 `port`，然后关掉插件再打开。
-- Magpie 可能同时启动两个插件宿主；后启动的那个会在端口被占用时自动重试，不会因此把插件标记为加载失败。
-
-## 已知限制
-
-- 「全部打开」只代表网页被打开，不代表签到成功；有些站点还需要登录或点按钮。
-- 默认浏览器会逐个接收新标签，可能会反复抢焦点；这是系统协议处理器的行为，插件不做浏览器窗口控制。
-- 不支持在后台静默打开，也不保存任何登录状态。
-- 从 `providers.json` 导入的是供应商的 API 域名根；如果签到入口在别的路径，导入后点「编辑」改成准确地址。
+- Auto check-in only runs while Magpie (the plugin host) is running. It does not run after Magpie is fully quit; it catches up on the next startup.
+- Not every site is adapted yet: currently only New API. Hiyo Free, Anyrouter, and similar sites need their own adapters; unadapted sites continue to open as plain pages.
+- Turnstile sites cannot complete verification inside the plugin; open the page and check in manually.
+- **Open all** only means the web page was opened, not that check-in succeeded. API check-in results only reflect what the site API returned, not any additional tasks inside the page.
+- The browser login window needs a graphical environment; desktopless Linux (no `DISPLAY`) cannot capture a login session.
+- Login sessions expire. When they do, the card shows **Login needed again**; click **Log in** to refresh it.
+- The default browser opens new tabs one by one and may steal focus repeatedly; that is the behaviour of the OS protocol handler, and the plugin does not control browser windows.
+- Importing from `providers.json` imports each provider's API domain root; if the check-in page lives at another path, click **Edit** and change it to the exact URL.

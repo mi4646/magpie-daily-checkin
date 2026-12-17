@@ -3,6 +3,7 @@
 import {
   state,
   session,
+  checkin,
   newId,
   normalizeUrl,
   cleanupGroups,
@@ -14,6 +15,10 @@ import {
   DEFAULT_GROUP,
 } from "./store.js"
 import { toast, toastWithUndo, renderImport } from "./view.js"
+
+export function isBusy() {
+  return session.running || checkin.running || Boolean(checkin.login)
+}
 
 const token = document.querySelector('meta[name="checkin-token"]')?.content || ""
 const OPEN_GAP_MS = 400
@@ -71,7 +76,7 @@ export async function loadProviders() {
 }
 
 export async function openAll() {
-  if (session.running) return
+  if (isBusy()) return
   const targets = state.links.filter((link) => link.enabled)
   if (!targets.length) {
     toast("没有已启用的链接", true)
@@ -115,7 +120,7 @@ export async function openAll() {
 }
 
 export async function openOne(link) {
-  if (session.running) return
+  if (isBusy()) return
   session.running = true
   session.activeId = link.id
   renderNow()
@@ -134,7 +139,7 @@ export async function openOne(link) {
 }
 
 export async function toggleEnabled(link, checked) {
-  if (session.running) return
+  if (isBusy()) return
   const before = snapshot()
   link.enabled = checked
   if (!checked) {
@@ -147,7 +152,7 @@ export async function toggleEnabled(link, checked) {
 }
 
 export async function move(link, delta) {
-  if (session.running) return
+  if (isBusy()) return
   const sameGroup = state.links.filter((item) => item.group === link.group)
   const next = sameGroup[sameGroup.indexOf(link) + delta]
   if (!canReorder(link, next)) return
@@ -160,7 +165,7 @@ export async function move(link, delta) {
 }
 
 export async function reorder(draggedId, targetId) {
-  if (session.running || draggedId === targetId) return
+  if (isBusy() || draggedId === targetId) return
   const dragged = state.links.find((link) => link.id === draggedId)
   const target = state.links.find((link) => link.id === targetId)
   if (!dragged || !canReorder(dragged, target)) return
@@ -173,7 +178,7 @@ export async function reorder(draggedId, targetId) {
 }
 
 export function startEdit(link) {
-  if (session.running) return
+  if (isBusy()) return
   session.editingId = link.id
   renderNow()
   requestAnimationFrame(() => {
@@ -195,6 +200,7 @@ export async function saveEdit(card) {
   const rawUrl = field("url").trim()
   const group = field("group").trim() || DEFAULT_GROUP
   const note = field("note").trim()
+  const checkinMode = field("checkinMode") || link.checkinMode || "auto"
   if (!name) {
     toast("名称不能为空", true)
     return
@@ -211,16 +217,21 @@ export async function saveEdit(card) {
     return
   }
   const before = snapshot()
-  Object.assign(link, { name, url: url.href, group, note })
+  const previousUrl = link.url
+  const previousMode = link.checkinMode || "auto"
+  Object.assign(link, { name, url: url.href, group, note, checkinMode })
   if (!state.groups.includes(group)) state.groups.push(group)
   session.editingId = null
   state.links = sortLinks(state.links)
   renderNow()
   await save(before)
+  if (url.href !== previousUrl || checkinMode !== previousMode) {
+    await probeOne(link, { force: true, quiet: true })
+  }
 }
 
 export async function deleteLink(link) {
-  if (session.running) return
+  if (isBusy()) return
   const before = snapshot()
   const index = state.links.indexOf(link)
   if (index < 0) return
@@ -228,6 +239,9 @@ export async function deleteLink(link) {
   cleanupGroups()
   session.opened.delete(link.id)
   session.failed.delete(link.id)
+  delete checkin.probes[link.id]
+  delete checkin.results[link.id]
+  delete checkin.credentials[link.id]
   if (session.editingId === link.id) session.editingId = null
   renderNow()
   toastWithUndo(`已删除 ${link.name}`, async () => {
@@ -238,8 +252,10 @@ export async function deleteLink(link) {
     state.links = sortLinks(state.links)
     renderNow()
     await save(undoBefore)
+    void refreshCheckin()
   })
   await save(before)
+  void refreshCheckin()
 }
 
 const addDialog = document.getElementById("add-dialog")
@@ -275,12 +291,14 @@ export async function submitAdd(event) {
     return
   }
   const before = snapshot()
-  state.links.push({ id: newId(), name, url: url.href, group, note, enabled: true })
+  const link = { id: newId(), name, url: url.href, group, note, enabled: true, checkinMode: "auto" }
+  state.links.push(link)
   if (!state.groups.includes(group)) state.groups.push(group)
   addDialog.close()
   state.links = sortLinks(state.links)
   renderNow()
   await save(before)
+  void probeOne(link, { quiet: true })
 }
 
 const importDialog = document.getElementById("import-dialog")
@@ -318,6 +336,7 @@ export async function importSelected() {
       group,
       note: "",
       enabled: true,
+      checkinMode: "auto",
     })
     existing.add(url)
     added += 1
@@ -331,4 +350,357 @@ export async function importSelected() {
   renderNow()
   await save(before)
   toast(`已导入 ${added} 个供应商`)
+  void probeAll()
+}
+
+const scheduleDialog = document.getElementById("schedule-dialog")
+const scheduleForm = document.getElementById("schedule-form")
+const scheduleEnabled = document.getElementById("schedule-enabled")
+const scheduleStart = document.getElementById("window-start")
+const scheduleEnd = document.getElementById("window-end")
+const scheduleFixed = document.getElementById("fixed-time")
+const randomFields = document.getElementById("random-fields")
+const fixedFields = document.getElementById("fixed-fields")
+const nextRunTextEl = document.getElementById("next-run-text")
+const scheduleParticipantsEl = document.getElementById("schedule-participants")
+const loginDialog = document.getElementById("login-dialog")
+const loginTitleEl = document.getElementById("login-title")
+const loginHostEl = document.getElementById("login-host")
+const loginAddressEl = document.getElementById("login-address")
+const loginTimerEl = document.getElementById("login-timer")
+
+let scheduleDialogMode = "random"
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
+
+function applyCheckinSnapshot(data) {
+  if (!data) return
+  checkin.loaded = true
+  if (data.settings) checkin.settings = data.settings
+  if (data.description) checkin.description = data.description
+  checkin.probes = data.probes || {}
+  checkin.results = data.results || {}
+  checkin.credentials = data.credentials || {}
+  if (Array.isArray(data.adapterOptions)) checkin.adapterOptions = data.adapterOptions
+  if (data.today) checkin.today = data.today
+  checkin.auto = data.auto || null
+}
+
+function hasCredential(link) {
+  return Boolean(checkin.credentials[link.id])
+}
+
+export async function loadCheckin() {
+  const data = await api("GET", "/api/checkin")
+  applyCheckinSnapshot(data)
+  renderNow()
+  return data
+}
+
+export async function refreshCheckin() {
+  const data = await api("GET", "/api/checkin")
+  applyCheckinSnapshot(data)
+  if (!session.editingId && !checkin.login && !(scheduleDialog && scheduleDialog.open)) renderNow()
+  return data
+}
+
+export async function probeAll() {
+  if (checkin.probing) return
+  checkin.probing = true
+  if (!session.editingId) renderNow()
+  try {
+    const data = await api("POST", "/api/checkin/probe", { force: false })
+    applyCheckinSnapshot(data)
+  } catch (error) {
+    toast(`探测失败：${error.message}`, true)
+  } finally {
+    checkin.probing = false
+    if (!session.editingId) renderNow()
+  }
+}
+
+export async function probeOne(link, { force = true, quiet = false } = {}) {
+  if (checkin.probingIds.has(link.id)) return
+  checkin.probingIds.add(link.id)
+  if (!session.editingId) renderNow()
+  try {
+    const data = await api("POST", "/api/checkin/probe", { id: link.id, force })
+    applyCheckinSnapshot(data)
+  } catch (error) {
+    if (!quiet) toast(`重新探测失败：${error.message}`, true)
+  } finally {
+    checkin.probingIds.delete(link.id)
+    if (!session.editingId) renderNow()
+  }
+}
+
+export async function reprobeOne(link) {
+  await probeOne(link, { force: true })
+}
+
+function announceOutcome(link, outcome) {
+  if (!outcome) {
+    toast(`${link.name} 签到未执行`, true)
+    return
+  }
+  const reward = outcome.reward ? ` 领到 +${String(outcome.reward).replace(/^\+/, "")}` : ""
+  if (outcome.state === "claimed") toast(`签到成功：${link.name}${reward}`)
+  else if (outcome.state === "done") toast(`${link.name} 今日已签过${reward}`)
+  else if (outcome.state === "manual") toast(`${link.name}：${outcome.message || "请在网页签到"}`, true)
+  else if (outcome.state === "need_login") {
+    toast(outcome.expired ? `${link.name} 登录已过期，请重新登录` : `${link.name} 需要登录`, true)
+  } else toast(`${link.name} 签到失败：${outcome.message || "未知错误"}`, true)
+}
+
+async function executeSign(link, { promptLogin = true } = {}) {
+  checkin.running = true
+  checkin.activeId = link.id
+  renderNow()
+  let outcome = null
+  try {
+    const res = await api("POST", "/api/checkin/run", { ids: [link.id] })
+    applyCheckinSnapshot(res.snapshot)
+    outcome = res.results?.[link.id]
+  } catch (error) {
+    outcome = { state: "failed", message: error.message }
+  }
+  checkin.running = false
+  checkin.activeId = null
+  renderNow()
+  if (outcome?.state === "need_login" && promptLogin) {
+    const ok = await doLogin(link)
+    if (ok) return executeSign(link, { promptLogin: false })
+    return
+  }
+  announceOutcome(link, outcome)
+}
+
+export async function signOne(link) {
+  if (isBusy() || !link.enabled) return
+  if (!hasCredential(link)) {
+    const ok = await doLogin(link)
+    if (ok) await executeSign(link, { promptLogin: false })
+    return
+  }
+  await executeSign(link, { promptLogin: true })
+}
+
+export async function signAll() {
+  if (isBusy()) return
+  const targets = state.links.filter(
+    (link) => link.enabled && checkin.probes[link.id]?.status === "supported",
+  )
+  if (!targets.length) {
+    toast("没有可签到的站点", true)
+    return
+  }
+  checkin.running = true
+  let claimed = 0
+  let done = 0
+  let failed = 0
+  let needLogin = 0
+  let manual = 0
+  renderNow()
+  try {
+    for (let index = 0; index < targets.length; index += 1) {
+      const link = targets[index]
+      checkin.activeId = link.id
+      renderNow()
+      try {
+        const res = await api("POST", "/api/checkin/run", { ids: [link.id] })
+        applyCheckinSnapshot(res.snapshot)
+        const outcome = res.results?.[link.id]
+        if (outcome?.state === "claimed") claimed += 1
+        else if (outcome?.state === "done") done += 1
+        else if (outcome?.state === "need_login") needLogin += 1
+        else if (outcome?.state === "manual") manual += 1
+        else if (outcome?.state === "failed") failed += 1
+      } catch (error) {
+        failed += 1
+        toast(`${link.name} 签到失败：${error.message}`, true)
+      }
+      checkin.activeId = null
+      renderNow()
+      if (index < targets.length - 1) await sleep(1000 + Math.floor(Math.random() * 2001))
+    }
+  } finally {
+    checkin.running = false
+    checkin.activeId = null
+    renderNow()
+  }
+  const parts = []
+  if (claimed) parts.push(`已签 ${claimed}`)
+  if (done) parts.push(`已签过 ${done}`)
+  if (needLogin) parts.push(`需登录 ${needLogin}`)
+  if (manual) parts.push(`需网页签到 ${manual}`)
+  if (failed) parts.push(`失败 ${failed}`)
+  toast(parts.length ? `签到完成：${parts.join("，")}` : "签到完成", failed > 0 || needLogin > 0)
+}
+
+function updateLoginTimer(active) {
+  if (!loginTimerEl) return
+  const seconds = Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000))
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0")
+  const ss = String(seconds % 60).padStart(2, "0")
+  loginTimerEl.textContent = `等待登录… ${mm}:${ss}`
+}
+
+function showLoginDialog(link) {
+  if (loginTitleEl) loginTitleEl.textContent = `登录 ${link.name}`
+  if (loginHostEl) loginHostEl.textContent = hostOf(link.url)
+  if (loginAddressEl) loginAddressEl.textContent = `${hostOf(link.url)}/login`
+  if (loginTimerEl) loginTimerEl.textContent = "等待登录… 00:00"
+  if (loginDialog && !loginDialog.open) loginDialog.showModal()
+}
+
+function closeLoginDialog() {
+  if (loginDialog?.open) loginDialog.close()
+}
+
+async function doLogin(link) {
+  if (isBusy()) return false
+  const active = { linkId: link.id, startedAt: Date.now(), cancelled: false, timer: 0 }
+  checkin.login = active
+  showLoginDialog(link)
+  active.timer = setInterval(() => {
+    if (checkin.login === active) updateLoginTimer(active)
+  }, 1000)
+  renderNow()
+  try {
+    const data = await api("POST", "/api/checkin/login", { id: link.id })
+    if (active.cancelled) return false
+    applyCheckinSnapshot(data)
+    closeLoginDialog()
+    toast(`已登录 ${link.name}`)
+    return true
+  } catch (error) {
+    if (active.cancelled) return false
+    closeLoginDialog()
+    toast(`登录失败：${error.message}`, true)
+    return false
+  } finally {
+    clearInterval(active.timer)
+    if (checkin.login === active) checkin.login = null
+    renderNow()
+  }
+}
+
+export async function loginOne(link) {
+  if (isBusy()) return
+  if (checkin.probes[link.id]?.status !== "supported") {
+    toast("该站点当前不支持接口签到", true)
+    return
+  }
+  await doLogin(link)
+}
+
+export async function cancelLogin() {
+  const active = checkin.login
+  if (!active) return
+  active.cancelled = true
+  clearInterval(active.timer)
+  checkin.login = null
+  closeLoginDialog()
+  renderNow()
+  try {
+    await api("POST", "/api/checkin/login/cancel", { id: active.linkId })
+  } catch {
+    /* the dialog is already gone */
+  }
+}
+
+export async function clearCredential(link) {
+  if (isBusy()) return
+  try {
+    const data = await api("POST", "/api/checkin/credential/clear", { id: link.id })
+    applyCheckinSnapshot(data)
+    renderNow()
+    toast("已清除登录凭据")
+  } catch (error) {
+    toast(`清除失败：${error.message}`, true)
+  }
+}
+
+export function updateSchedulePreview() {
+  if (!nextRunTextEl) return
+  if (!scheduleEnabled.checked) {
+    nextRunTextEl.textContent = "自动签到已关闭"
+    return
+  }
+  if (scheduleDialogMode === "fixed") {
+    nextRunTextEl.textContent = `保存后生效 · 每天 ${scheduleFixed.value || "08:00"}`
+  } else {
+    nextRunTextEl.textContent = `保存后生效 · ${scheduleStart.value || "08:00"}–${scheduleEnd.value || "10:00"} 之间随机`
+  }
+}
+
+export function setScheduleMode(mode) {
+  scheduleDialogMode = mode === "fixed" ? "fixed" : "random"
+  for (const button of scheduleDialog.querySelectorAll("[data-mode]")) {
+    const active = button.dataset.mode === scheduleDialogMode
+    button.classList.toggle("active", active)
+    button.setAttribute("aria-selected", active ? "true" : "false")
+  }
+  if (randomFields) randomFields.hidden = scheduleDialogMode !== "random"
+  if (fixedFields) fixedFields.hidden = scheduleDialogMode !== "fixed"
+  updateSchedulePreview()
+}
+
+export function openScheduleDialog() {
+  const settings = checkin.settings
+  scheduleEnabled.checked = settings.enabled !== false
+  scheduleStart.value = settings.windowStart || "08:00"
+  scheduleEnd.value = settings.windowEnd || "10:00"
+  scheduleFixed.value = settings.fixedTime || "08:00"
+  setScheduleMode(settings.mode === "fixed" ? "fixed" : "random")
+  if (nextRunTextEl) nextRunTextEl.textContent = checkin.description.nextRunText || ""
+  const supported = state.links.filter(
+    (link) => link.enabled && checkin.probes[link.id]?.status === "supported",
+  ).length
+  if (scheduleParticipantsEl) {
+    scheduleParticipantsEl.textContent = `${supported} 个已适配 · 自动跳过需登录`
+  }
+  if (scheduleDialog && !scheduleDialog.open) scheduleDialog.showModal()
+}
+
+export function closeScheduleDialog() {
+  if (scheduleDialog?.open) scheduleDialog.close()
+}
+
+export async function saveSchedule(event) {
+  event?.preventDefault?.()
+  const enabled = scheduleEnabled.checked
+  const mode = scheduleDialogMode
+  const fixedTime = scheduleFixed.value
+  const windowStart = scheduleStart.value
+  const windowEnd = scheduleEnd.value
+  if (!fixedTime || !windowStart || !windowEnd) {
+    toast("请填写完整的时间", true)
+    return
+  }
+  if (mode === "random" && windowStart >= windowEnd) {
+    toast("随机时段的结束时间必须晚于开始时间", true)
+    return
+  }
+  try {
+    const data = await api("POST", "/api/checkin/settings", {
+      enabled,
+      mode,
+      fixedTime,
+      windowStart,
+      windowEnd,
+    })
+    applyCheckinSnapshot(data)
+    closeScheduleDialog()
+    renderNow()
+    toast("自动签到已保存")
+  } catch (error) {
+    toast(`保存失败：${error.message}`, true)
+  }
 }

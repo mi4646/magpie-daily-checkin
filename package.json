@@ -2,14 +2,14 @@
   "name": "magpie-daily-checkin",
   "version": "0.3.0",
   "private": true,
-  "description": "Open multiple provider check-in pages in the default browser from a Magpie page.",
+  "description": "Open provider check-in pages in the default browser and run API check-in for adapted sites from a Magpie page.",
   "type": "module",
   "main": "./index.mjs",
   "magpie": {
     "name": "Daily Check-in",
     "summary": {
-      "zh": "一键在默认浏览器中打开多个供应商的签到页面。只负责打开网页，不读取账号、Cookie 或密码，也不判断签到是否成功。",
-      "en": "Open multiple provider check-in pages in the default browser. It only opens pages; it does not read credentials or decide whether check-in succeeded."
+      "zh": "对已适配的公益站调用真实签到接口，并把其余签到页面交给默认浏览器打开。不读取账号密码或 Magpie API Key；登录会话只保存在本机。",
+      "en": "Run API check-in for adapted provider sites and open the remaining check-in pages in the default browser. It never reads account passwords or Magpie API keys; login sessions stay on this machine."
     },
     "page": {
       "title": "每日签到",
@@ -27,7 +27,8 @@
     },
     "options": {
       "port": 3497,
-      "dataDir": ""
+      "dataDir": "",
+      "browser": ""
     },
     "permissions": []
   }

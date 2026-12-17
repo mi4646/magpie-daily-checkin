@@ -17,6 +17,29 @@ export const session = {
   editingId: null,
 }
 
+export const checkin = {
+  loaded: false,
+  settings: {
+    enabled: true,
+    mode: "random",
+    fixedTime: "08:00",
+    windowStart: "08:00",
+    windowEnd: "10:00",
+  },
+  description: { scheduleShort: "自动签到 08:00–10:00", heroEyebrow: "今天", heroSubline: "", nextRunText: "" },
+  probes: {},
+  results: {},
+  credentials: {},
+  adapterOptions: [],
+  today: { date: "" },
+  auto: null,
+  running: false,
+  activeId: null,
+  probing: false,
+  probingIds: new Set(),
+  login: null,
+}
+
 let saveChain = Promise.resolve()
 
 export function newId() {

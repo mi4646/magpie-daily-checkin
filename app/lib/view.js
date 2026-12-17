@@ -1,14 +1,19 @@
 // DOM rendering. Reads from store, never mutates state.
-import { state, session, visibleGroups, normalizeUrl } from "./store.js"
+import { state, session, checkin, visibleGroups, normalizeUrl } from "./store.js"
 
 const groupsEl = document.getElementById("groups")
 const emptyEl = document.getElementById("empty")
 const stripEl = document.getElementById("strip")
 const stripLabelsEl = document.getElementById("strip-labels")
 const stripCountEl = document.getElementById("strip-count")
+const stripTitleEl = document.getElementById("strip-title")
 const bigCountEl = document.getElementById("big-count")
+const bigCountLabelEl = document.getElementById("big-count-label")
+const eyebrowEl = document.getElementById("eyebrow")
 const headlineEl = document.getElementById("headline")
 const sublineEl = document.getElementById("subline")
+const autoScheduleLabelEl = document.getElementById("auto-schedule-label")
+const signAllButton = document.getElementById("sign-all")
 const openAllButton = document.getElementById("open-all")
 const dataListEl = document.getElementById("group-list")
 const importListEl = document.getElementById("import-list")
@@ -16,6 +21,24 @@ const importStatusEl = document.getElementById("import-status")
 const toastEl = document.getElementById("toast")
 
 let toastTimer = 0
+
+const ICON_PATHS = {
+  check: '<path d="m3 8 3 3 7-7"/>',
+  "check-check": '<path d="m2 8 3 3 5-6M7.5 8.5 9 10l4.5-5"/>',
+  alert: '<circle cx="8" cy="8" r="6"/><path d="M8 5v3.4M8 11.1v.2"/>',
+  warn: '<path d="M8 2.5 14 13H2L8 2.5Z"/><path d="M8 6.5v3M8 11.2v.2"/>',
+  "log-in": '<path d="M6 3h7v10H6M9 8H2m0 0 2.5-2.5M2 8l2.5 2.5"/>',
+  "wifi-off": '<path d="M2.5 5.5c3-2.7 8-2.7 11 0M5 8.4c1.7-1.5 4.3-1.5 6 0M8 11.5v.2M3 3l10 10"/>',
+  minus: '<path d="M3 8h10"/>',
+  circle: '<circle cx="8" cy="8" r="3"/>',
+  "rotate-cw": '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/>',
+  "external-link": '<path d="M6 3h7v7M13 3 6 10"/>',
+  x: '<path d="m4 4 8 8M12 4l-8 8"/>',
+}
+
+function svg(name, size = 12) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.circle}</svg>`
+}
 
 export function toast(message, bad = false) {
   toastEl.textContent = message
@@ -63,6 +86,76 @@ function mono(name) {
   return (latin[0] || name[0] || "?").toUpperCase()
 }
 
+function isBusyView() {
+  return session.running || checkin.running || Boolean(checkin.login)
+}
+
+function hasCredential(link) {
+  return Boolean(checkin.credentials[link.id])
+}
+
+function formatClock(timestamp) {
+  if (!timestamp) return ""
+  const d = new Date(timestamp)
+  if (Number.isNaN(d.getTime())) return ""
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
+
+function checkinViewFor(link) {
+  const probe = checkin.probes[link.id]
+  const result = checkin.results[link.id]
+  if (checkin.activeId === link.id && checkin.running) {
+    return { tone: "neutral", label: "签到中", icon: "spin", message: "", actions: "none" }
+  }
+  if (checkin.probingIds.has(link.id) || (!probe && checkin.loaded)) {
+    return { tone: "neutral", label: "探测中", icon: "spin", message: "", actions: "none" }
+  }
+  if (!probe) return null
+  if (probe.status === "off") {
+    return { tone: "off", label: "接口签到已关闭", icon: "minus", message: probe.message || "在编辑里可重新开启", actions: "none" }
+  }
+  if (probe.status === "excluded") {
+    return { tone: "off", label: "由 EMRank 插件签到", icon: "minus", message: probe.message || "本插件不重复适配", actions: "none" }
+  }
+  if (probe.status === "unsupported") {
+    return { tone: "off", label: probe.label || "不支持接口签到", icon: "minus", message: probe.message || "未找到签到接口", actions: "reprobe" }
+  }
+  if (probe.status === "unreachable") {
+    return { tone: "danger", label: probe.label || "不可达", icon: "wifi-off", message: probe.message || "无法访问站点", actions: "reprobe" }
+  }
+  if (probe.status === "disabled-feature") {
+    return { tone: "warn", label: probe.label || "未开放签到", icon: "warn", message: probe.message || "站点未启用签到功能", actions: "reprobe" }
+  }
+  if (probe.status !== "supported") {
+    return { tone: "off", label: probe.label || "不支持接口签到", icon: "minus", message: probe.message || "", actions: "reprobe" }
+  }
+  if (!link.enabled) {
+    return {
+      tone: "off",
+      label: "已停用",
+      icon: "minus",
+      message: `已适配 ${probe.adapterName || "接口签到"} · 不参与自动签到`,
+      actions: "none",
+    }
+  }
+  if (result) {
+    const map = {
+      claimed: { tone: "done", label: "已签到", icon: "check", actions: "signed" },
+      done: { tone: "done", label: "今日已签过", icon: "check", actions: "signed" },
+      need_login: { tone: "warn", label: result.expired ? "需重新登录" : "需登录", icon: "log-in", actions: "sign" },
+      manual: { tone: "warn", label: "需网页签到", icon: "warn", actions: "sign" },
+      failed: { tone: "danger", label: "失败", icon: "alert", actions: "retry" },
+    }
+    const info = map[result.state] || { tone: "warn", label: "未签到", icon: "circle", actions: "sign" }
+    const reward = result.reward ? (String(result.reward).startsWith("+") ? result.reward : `+${result.reward}`) : ""
+    return { ...info, message: ["claimed", "done"].includes(result.state) ? "" : result.message || "", reward, time: formatClock(result.attemptedAt) }
+  }
+  if (!hasCredential(link)) {
+    return { tone: "warn", label: "需登录", icon: "log-in", message: "首次签到需登录一次站点", actions: "sign" }
+  }
+  return { tone: "neutral", label: "未签到", icon: "circle", message: "尚未签到，点「签到」立即执行", actions: "sign" }
+}
+
 function statusFor(link) {
   if (link.id === session.activeId) return ["active", "正在打开"]
   if (session.failed.has(link.id)) return ["failed", "失败"]
@@ -73,37 +166,69 @@ function statusFor(link) {
 
 function statusIcon(kind) {
   if (kind === "active") return '<i class="spin"></i>'
-  if (kind === "opened") {
-    return '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 3 3 7-7"/></svg>'
-  }
-  if (kind === "failed") {
-    return '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 5v3.4M8 11.1v.2"/></svg>'
-  }
+  if (kind === "opened") return svg("check", 10)
+  if (kind === "failed") return svg("alert", 10)
   return '<i class="dot"></i>'
 }
 
-function editFormFor(link) {
-  const form = document.createElement("div")
-  form.className = "edit-form"
-  const fields = [
-    ["name", "名称", link.name],
-    ["url", "网址", link.url],
-    ["group", "分组", link.group],
-    ["note", "备注", link.note],
-  ]
-  for (const [key, label, value] of fields) {
-    const wrap = document.createElement("label")
-    wrap.textContent = label
-    const input = document.createElement("input")
-    input.dataset.field = key
+function makeEditField(key, label, value, { wide = false, options = null } = {}) {
+  const wrap = document.createElement("label")
+  wrap.className = wide ? "wide" : ""
+  wrap.textContent = label
+  let input
+  if (options) {
+    input = document.createElement("select")
+    for (const option of options) {
+      const node = document.createElement("option")
+      node.value = option.value
+      node.textContent = option.label
+      input.append(node)
+    }
+    input.value = value
+  } else {
+    input = document.createElement("input")
     input.value = value || ""
     input.autocomplete = "off"
     if (key === "url") {
       input.inputMode = "url"
       input.placeholder = "https://"
     }
-    wrap.append(input)
-    form.append(wrap)
+  }
+  input.dataset.field = key
+  wrap.append(input)
+  return wrap
+}
+
+function editFormFor(link) {
+  const form = document.createElement("div")
+  form.className = "edit-form"
+  form.append(
+    makeEditField("name", "名称", link.name),
+    makeEditField("group", "分组", link.group),
+    makeEditField("url", "网址", link.url, { wide: true }),
+    makeEditField("checkinMode", "签到方式", link.checkinMode || "auto", {
+      wide: true,
+      options: [
+        { value: "auto", label: "自动探测" },
+        { value: "off", label: "关闭接口签到" },
+        ...checkin.adapterOptions.map((adapter) => ({ value: adapter.id, label: adapter.name })),
+      ],
+    }),
+    makeEditField("note", "备注", link.note, { wide: true }),
+  )
+  if (hasCredential(link)) {
+    const row = document.createElement("div")
+    row.className = "wide credential-row"
+    const left = document.createElement("span")
+    left.className = "credential-status"
+    left.innerHTML = `${svg("check", 11)}已保存登录凭据`
+    const clear = document.createElement("button")
+    clear.type = "button"
+    clear.className = "credential-clear"
+    clear.dataset.act = "clear-credential"
+    clear.textContent = "清除登录"
+    row.append(left, clear)
+    form.append(row)
   }
   const row = document.createElement("div")
   row.className = "wide row"
@@ -122,9 +247,93 @@ function editFormFor(link) {
   return form
 }
 
+function checkinActionsFor(link, info) {
+  if (!info || !info.actions || info.actions === "none") return null
+  const wrap = document.createElement("div")
+  wrap.className = "checkin-actions"
+  const busy = isBusyView() || checkin.probingIds.has(link.id)
+  if (info.actions === "reprobe") {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "btn-reprobe"
+    button.dataset.act = "reprobe"
+    button.disabled = busy
+    button.innerHTML = `${svg("rotate-cw", 10)}重新探测`
+    wrap.append(button)
+    return wrap
+  }
+  if (!link.enabled) return null
+  const login = document.createElement("button")
+  login.type = "button"
+  login.className = "btn-login"
+  login.dataset.act = "login"
+  login.disabled = busy
+  login.innerHTML = `${svg("log-in", 11)}登录`
+  if (info.actions === "signed") {
+    const signed = document.createElement("span")
+    signed.className = "btn-signed"
+    signed.innerHTML = `${svg("check", 11)}已签`
+    wrap.append(login, signed)
+    return wrap
+  }
+  const sign = document.createElement("button")
+  sign.type = "button"
+  sign.className = "btn-sign"
+  sign.dataset.act = "sign"
+  sign.disabled = busy
+  if (info.actions === "retry") {
+    sign.innerHTML = `${svg("rotate-cw", 11)}重试`
+  } else {
+    sign.innerHTML = `${svg("check", 11)}签到`
+  }
+  wrap.append(login, sign)
+  return wrap
+}
+
+function checkinRowFor(link, info) {
+  if (!info) return null
+  const wrap = document.createElement("div")
+  wrap.className = "checkin-wrap"
+  const row = document.createElement("div")
+  row.className = "checkin-row"
+  const badge = document.createElement("span")
+  badge.className = `badge ${info.tone}`
+  if (info.icon === "spin") badge.innerHTML = '<i class="spin"></i>'
+  else badge.innerHTML = svg(info.icon || "circle", 11)
+  const label = document.createElement("span")
+  label.textContent = info.label
+  badge.append(label)
+  row.append(badge)
+  if (info.reward) {
+    const reward = document.createElement("span")
+    reward.className = "reward"
+    reward.textContent = info.reward
+    row.append(reward)
+  }
+  const spacer = document.createElement("span")
+  spacer.className = "checkin-spacer"
+  row.append(spacer)
+  if (info.time) {
+    const time = document.createElement("span")
+    time.className = "checkin-time"
+    time.textContent = info.time
+    row.append(time)
+  }
+  wrap.append(row)
+  if (info.message) {
+    const message = document.createElement("div")
+    message.className = `checkin-msg ${info.tone}`
+    message.textContent = info.message
+    wrap.append(message)
+  }
+  return wrap
+}
+
 function cardFor(link) {
+  const info = checkinViewFor(link)
   const card = document.createElement("article")
-  card.className = "card" + (link.enabled ? "" : " off") + (link.id === session.activeId ? " active" : "")
+  const active = link.id === session.activeId || link.id === checkin.activeId
+  card.className = "card" + (link.enabled ? "" : " off") + (active ? " active" : "")
   card.dataset.id = link.id
 
   const top = document.createElement("div")
@@ -155,11 +364,11 @@ function cardFor(link) {
   const input = document.createElement("input")
   input.type = "checkbox"
   input.checked = link.enabled
-  input.disabled = session.running
+  input.disabled = isBusyView()
   input.dataset.act = "toggle"
   input.setAttribute("aria-label", `启用 ${link.name}`)
   const track = document.createElement("i")
-  toggle.style.cursor = session.running ? "default" : "pointer"
+  toggle.style.cursor = isBusyView() ? "default" : "pointer"
   toggle.append(input, track)
 
   top.append(mark, identity, toggle)
@@ -181,10 +390,9 @@ function cardFor(link) {
     open.type = "button"
     open.className = "open-btn"
     open.dataset.act = "open"
+    open.disabled = isBusyView()
     open.textContent = session.opened.has(link.id) ? "再打开" : "打开"
-    open.innerHTML =
-      '<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 6 10"/></svg>' +
-      open.textContent
+    open.innerHTML = `${svg("external-link", 10)}${session.opened.has(link.id) ? "再打开" : "打开"}`
     left.append(open)
   }
 
@@ -207,7 +415,7 @@ function cardFor(link) {
   const grip = document.createElement("button")
   grip.type = "button"
   grip.className = "grip"
-  grip.draggable = true
+  grip.draggable = !isBusyView()
   grip.dataset.act = "drag"
   grip.setAttribute("aria-label", "拖拽排序，或用上下方向键移动")
   grip.title = "拖拽排序（方向键也可移动）"
@@ -215,9 +423,23 @@ function cardFor(link) {
     '<svg width="9" height="14" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.1"/><circle cx="7" cy="3" r="1.1"/><circle cx="3" cy="8" r="1.1"/><circle cx="7" cy="8" r="1.1"/><circle cx="3" cy="13" r="1.1"/><circle cx="7" cy="13" r="1.1"/></svg>'
   actions.append(edit, remove, grip)
 
-  if (session.running) foot.append(left)
-  else foot.append(left, actions)
-  card.append(top, foot)
+  const checkinRow = checkinRowFor(link, info)
+  const checkinActions = checkinActionsFor(link, info)
+
+  if (checkinRow) card.append(top, checkinRow)
+  else card.append(top)
+
+  const right = document.createElement("div")
+  right.className = "foot-right"
+  right.append(actions)
+  if (checkinActions) right.append(checkinActions)
+
+  if (session.running) {
+    foot.append(left)
+  } else {
+    foot.append(left, right)
+  }
+  card.append(foot)
   if (session.editingId === link.id) card.append(editFormFor(link))
   return card
 }
@@ -245,25 +467,93 @@ function groupSection(group) {
   return section
 }
 
+function checkinToneFor(link) {
+  if (checkin.activeId === link.id && checkin.running) return "active"
+  const result = checkin.results[link.id]
+  if (result) {
+    if (result.state === "claimed" || result.state === "done") return "success"
+    if (result.state === "failed") return "danger"
+    return "warning"
+  }
+  const probe = checkin.probes[link.id]
+  if (probe?.status === "unreachable") return "danger"
+  if (probe?.status === "supported") return hasCredential(link) ? "pending" : "warning"
+  return "pending"
+}
+
+function checkinWordFor(link, tone) {
+  const result = checkin.results[link.id]
+  if (result) {
+    if (result.state === "claimed") return "已签到"
+    if (result.state === "done") return "今日已签过"
+    if (result.state === "need_login") return result.expired ? "需重新登录" : "需登录"
+    if (result.state === "manual") return "需网页签到"
+    if (result.state === "failed") return "失败"
+  }
+  const probe = checkin.probes[link.id]
+  if (!probe) return "探测中"
+  if (probe.status === "supported") return hasCredential(link) ? "未签到" : "需登录"
+  if (probe.status === "unreachable") return "不可达"
+  if (probe.status === "disabled-feature") return "未开放签到"
+  if (probe.status === "off") return "接口签到已关闭"
+  if (probe.status === "excluded") return "仅打开网页"
+  return "仅打开网页"
+}
+
 function renderStrip(enabled) {
-  stripEl.style.setProperty("--n", String(Math.max(enabled.length, 1)))
-  stripLabelsEl.style.setProperty("--n", String(Math.max(enabled.length, 1)))
-  const done = enabled.filter((link) => session.opened.has(link.id)).length
-  stripCountEl.textContent = `${done} / ${enabled.length}`
+  const n = Math.max(enabled.length, 1)
+  stripEl.style.setProperty("--n", String(n))
+  stripLabelsEl.style.setProperty("--n", String(n))
   if (!enabled.length) {
+    stripTitleEl.textContent = "今日签到进度"
+    stripCountEl.textContent = "0 / 0"
     stripEl.innerHTML = '<div class="strip-empty">还没有启用的站点</div>'
     stripLabelsEl.replaceChildren()
     return
   }
+  if (session.running) {
+    stripTitleEl.textContent = "本次打开"
+    const done = enabled.filter((link) => session.opened.has(link.id)).length
+    stripCountEl.textContent = `${done} / ${enabled.length}`
+    stripEl.replaceChildren(
+      ...enabled.map((link) => {
+        const kind =
+          link.id === session.activeId ? "active" : session.failed.has(link.id) ? "failed" : session.opened.has(link.id) ? "opened" : ""
+        const seg = document.createElement("button")
+        seg.type = "button"
+        seg.className = "seg" + (kind ? ` ${kind}` : "")
+        seg.dataset.id = link.id
+        seg.innerHTML = '<span class="fill"></span>'
+        const word = kind === "active" ? "正在打开" : kind === "failed" ? "失败" : kind === "opened" ? "已打开" : "待打开"
+        seg.title = `${link.name} · ${word}`
+        seg.setAttribute("aria-label", `${link.name}：${word}，点击单独打开`)
+        return seg
+      }),
+    )
+    stripLabelsEl.replaceChildren(
+      ...enabled.map((link) => {
+        const kind =
+          link.id === session.activeId ? "active" : session.failed.has(link.id) ? "failed" : session.opened.has(link.id) ? "opened" : ""
+        const label = document.createElement("span")
+        label.className = "strip-label" + (kind ? ` ${kind}` : "")
+        label.textContent = mono(link.name)
+        return label
+      }),
+    )
+    return
+  }
+  stripTitleEl.textContent = "今日签到进度"
+  const signed = enabled.filter((link) => ["claimed", "done"].includes(checkin.results[link.id]?.state)).length
+  stripCountEl.textContent = `已签 ${signed} / ${enabled.length} · 待处理 ${enabled.length - signed}`
   stripEl.replaceChildren(
     ...enabled.map((link) => {
-      const kind = link.id === session.activeId ? "active" : session.failed.has(link.id) ? "failed" : session.opened.has(link.id) ? "opened" : ""
+      const tone = checkinToneFor(link)
       const seg = document.createElement("button")
       seg.type = "button"
-      seg.className = "seg" + (kind ? ` ${kind}` : "")
+      seg.className = `seg ${tone}`
       seg.dataset.id = link.id
       seg.innerHTML = '<span class="fill"></span>'
-      const word = kind === "active" ? "正在打开" : kind === "failed" ? "失败" : kind === "opened" ? "已打开" : "待打开"
+      const word = checkinWordFor(link, tone)
       seg.title = `${link.name} · ${word}`
       seg.setAttribute("aria-label", `${link.name}：${word}，点击单独打开`)
       return seg
@@ -271,9 +561,9 @@ function renderStrip(enabled) {
   )
   stripLabelsEl.replaceChildren(
     ...enabled.map((link) => {
-      const kind = link.id === session.activeId ? "active" : session.failed.has(link.id) ? "failed" : session.opened.has(link.id) ? "opened" : ""
+      const tone = checkinToneFor(link)
       const label = document.createElement("span")
-      label.className = "strip-label" + (kind ? ` ${kind}` : "")
+      label.className = `strip-label ${tone}`
       label.textContent = mono(link.name)
       return label
     }),
@@ -286,33 +576,51 @@ export function render() {
   emptyEl.hidden = state.links.length > 0
 
   const enabled = state.links.filter((link) => link.enabled)
-  const done = enabled.filter((link) => session.opened.has(link.id)).length
-  const failedCount = enabled.filter((link) => session.failed.has(link.id)).length
-  const nextCount = String(enabled.length).padStart(2, "0")
-  if (bigCountEl.textContent !== nextCount) {
-    bigCountEl.textContent = nextCount
-    bigCountEl.classList.remove("bump")
-    void bigCountEl.offsetWidth
-    bigCountEl.classList.add("bump")
+  const adapted = enabled.filter((link) => checkin.probes[link.id]?.status === "supported")
+  const signed = enabled.filter((link) => ["claimed", "done"].includes(checkin.results[link.id]?.state)).length
+  const pending = enabled.length - signed
+
+  if (bigCountEl.textContent !== String(signed).padStart(2, "0")) bigCountEl.textContent = String(signed).padStart(2, "0")
+  bigCountLabelEl.textContent = `今日已签 / ${enabled.length} 站`
+
+  if (checkin.loaded) {
+    eyebrowEl.textContent = checkin.description.heroEyebrow || "今天"
   }
-  headlineEl.textContent = enabled.length ? "一次打开今天的清单" : "先添加一个站点"
+  if (!enabled.length) {
+    headlineEl.textContent = "先添加一个站点"
+  } else if (pending <= 0) {
+    headlineEl.textContent = "今天的签到已完成"
+  } else {
+    headlineEl.textContent = `今天的签到，还有 ${pending} 个站点待处理`
+  }
 
   if (session.running && session.activeId) {
     const active = state.links.find((link) => link.id === session.activeId)
+    const done = enabled.filter((link) => session.opened.has(link.id)).length
     sublineEl.textContent = `正在打开 ${Math.min(done + 1, enabled.length)} / ${enabled.length} · ${active ? active.name : ""}`
   } else if (session.running) {
+    const done = enabled.filter((link) => session.opened.has(link.id)).length
     sublineEl.textContent = `已打开 ${done} / ${enabled.length}`
-  } else if (done || failedCount) {
-    const failed = failedCount ? `，失败 ${failedCount} 个` : ""
-    sublineEl.textContent = `本次已打开 ${done} 个${failed} · 只代表网页已打开，不判断签到结果`
+  } else if (checkin.running) {
+    const active = state.links.find((link) => link.id === checkin.activeId)
+    sublineEl.textContent = active ? `正在签到 · ${active.name}` : "正在签到…"
+  } else if (checkin.loaded) {
+    sublineEl.textContent = checkin.description.heroSubline || ""
   } else {
     sublineEl.textContent = "按清单顺序交给默认浏览器，间隔 400ms。只打开网页，不判断签到结果。"
   }
 
-  openAllButton.disabled = session.running || !enabled.length
+  if (autoScheduleLabelEl) autoScheduleLabelEl.textContent = checkin.description.scheduleShort || "自动签到设置"
+
+  signAllButton.disabled = isBusyView() || !adapted.length
+  signAllButton.innerHTML = checkin.running
+    ? '<i class="spin"></i>签到中'
+    : `${svg("check-check", 13)}全部签到<span class="n">${adapted.length}</span>`
+
+  openAllButton.disabled = isBusyView() || !enabled.length
   openAllButton.innerHTML = session.running
     ? '<i class="spin"></i>打开中'
-    : `全部打开<span class="n">${enabled.length}</span>`
+    : `${svg("external-link", 13)}全部打开<span class="n">${enabled.length}</span>`
 
   dataListEl.replaceChildren(
     ...state.groups.map((group) => {

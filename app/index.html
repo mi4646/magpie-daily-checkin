@@ -17,29 +17,42 @@
         <b>每日签到</b>
         <span class="date" id="today">今天</span>
         <span class="spacer"></span>
+        <button class="ghost" id="auto-schedule" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+          <span id="auto-schedule-label">自动签到 08:00–10:00</span>
+        </button>
         <button class="ghost" id="add" type="button">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10" /></svg>添加
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>添加
         </button>
         <button class="ghost" id="import" type="button">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v7m0 0 2.6-2.6M8 9 5.4 6.4M3 12.5h10" /></svg>从 Magpie 导入
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v7m0 0 2.6-2.6M8 9 5.4 6.4M3 12.5h10" /></svg>从 Magpie 导入
         </button>
       </header>
 
       <section class="hero">
         <div class="hero-top">
           <div class="hero-copy">
-            <div class="count-block"><b id="big-count">00</b><span>个站点已启用</span></div>
+            <div class="count-block"><b id="big-count">00</b><span id="big-count-label">今日已签 / 0 站</span></div>
             <span class="vline" aria-hidden="true"></span>
             <div>
               <p class="eyebrow" id="eyebrow">今天</p>
-              <h1 id="headline">一次打开今天的清单</h1>
-              <p class="sub" id="subline">按清单顺序交给默认浏览器，间隔 400ms。只打开网页，不判断签到结果。</p>
+              <h1 id="headline">今天的签到</h1>
+              <p class="sub" id="subline">正在载入签到状态…</p>
             </div>
           </div>
-          <button class="primary" id="open-all" type="button">全部打开<span class="n" id="count">0</span></button>
+          <div class="hero-actions">
+            <button class="primary" id="sign-all" type="button">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 8 3 3 5-6M7.5 8.5 9 10l4.5-5" /></svg>
+              全部签到<span class="n">0</span>
+            </button>
+            <button class="secondary" id="open-all" type="button">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7v7M13 3 6 10" /></svg>
+              全部打开<span class="n" id="count">0</span>
+            </button>
+          </div>
         </div>
-        <div class="strip-head"><span>本次打开</span><b id="strip-count">0 / 0</b></div>
-        <div class="strip" id="strip" role="group" aria-label="本次打开进度"></div>
+        <div class="strip-head"><span id="strip-title">今日签到进度</span><b id="strip-count">0 / 0</b></div>
+        <div class="strip" id="strip" role="group" aria-label="今日签到进度"></div>
         <div class="strip-labels" id="strip-labels" aria-hidden="true"></div>
       </section>
 
@@ -47,8 +60,8 @@
       <p id="empty" class="empty" hidden>还没有链接。点「添加」或「从 Magpie 导入」建第一条。</p>
 
       <footer class="footer">
-        <p>只打开网页，不判断签到成功。链接和备注只保存在本机。</p>
-        <span class="local"><i></i>本地 · links.json</span>
+        <p>接口签到只对已适配站点生效，其余仍只打开网页。凭据和今日状态只保存在本机。</p>
+        <span class="local"><i></i>本地 · links.json · credentials.json</span>
       </footer>
     </main>
 
@@ -75,6 +88,141 @@
           <button id="import-cancel" type="button" class="ghost">取消</button>
           <button id="import-add" type="button" class="primary">导入选中</button>
         </menu>
+      </div>
+    </dialog>
+
+    <dialog id="schedule-dialog" class="schedule-dialog">
+      <form id="schedule-form" method="dialog">
+        <div class="dialog-head">
+          <h2>自动签到</h2>
+          <button type="button" class="icon dialog-close" id="schedule-close" aria-label="关闭">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+          </button>
+        </div>
+        <div class="enable-row">
+          <div class="enable-text">
+            <div class="row-title">每日自动签到</div>
+            <div class="row-desc">只对已启用且已适配的站点执行</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="schedule-enabled" aria-label="启用每日自动签到" />
+            <i></i>
+          </label>
+        </div>
+        <div class="field-label">执行时间</div>
+        <div class="segmented" role="tablist" aria-label="执行时间模式">
+          <button type="button" class="segment active" data-mode="random" role="tab" aria-selected="true">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h2.5l2 6H9M11 5h3M12.5 3.5 14 5l-1.5 1.5M2 11h2l1.5-4M11 11h3M12.5 9.5 14 11l-1.5 1.5" /></svg>
+            时间段随机
+          </button>
+          <button type="button" class="segment" data-mode="fixed" role="tab" aria-selected="false">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+            固定时间
+          </button>
+        </div>
+        <div class="mode-fields" id="random-fields">
+          <div class="time-row">
+            <label class="time-field">
+              <span>开始</span>
+              <span class="time-box">
+                <input type="time" id="window-start" value="08:00" aria-label="开始时间" />
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+              </span>
+            </label>
+            <span class="time-arrow" aria-hidden="true">→</span>
+            <label class="time-field">
+              <span>结束</span>
+              <span class="time-box">
+                <input type="time" id="window-end" value="10:00" aria-label="结束时间" />
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+              </span>
+            </label>
+          </div>
+          <div class="helper-row">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h2.5l2 6H9M11 5h3M12.5 3.5 14 5l-1.5 1.5M2 11h2l1.5-4M11 11h3M12.5 9.5 14 11l-1.5 1.5" /></svg>
+            每天在设定时段内随机选一个时刻，整轮统一执行
+          </div>
+        </div>
+        <div class="mode-fields" id="fixed-fields" hidden>
+          <div class="time-row">
+            <label class="time-field">
+              <span>每天</span>
+              <span class="time-box">
+                <input type="time" id="fixed-time" value="08:00" aria-label="固定时间" />
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+              </span>
+            </label>
+          </div>
+          <div class="helper-row">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3M8 11v3M2 8h3M11 8h3" /></svg>
+            每天按时执行；当天错过会在启动或打开页面后补跑
+          </div>
+        </div>
+        <div class="next-run">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.2" width="12" height="10.8" rx="2" /><path d="M2 6.4h12M5 2v2.6M11 2v2.6" /></svg>
+          <span id="next-run-text"></span>
+        </div>
+        <div class="info-rows">
+          <div class="info-row"><span>临时失败重试</span><span>网络 / 429 / 5xx · 当天最多 2 次</span></div>
+          <div class="info-row"><span>参与站点</span><span id="schedule-participants"></span></div>
+        </div>
+        <div class="dialog-footer">
+          <span class="timezone">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M2.5 8h11M8 2c1.8 1.8 1.8 10.2 0 12M8 2c-1.8 1.8-1.8 10.2 0 12" /></svg>
+            按北京时间
+          </span>
+          <div class="dialog-buttons">
+            <button type="button" class="outline-btn" id="schedule-cancel">取消</button>
+            <button type="submit" class="primary save-btn" id="schedule-save">保存</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="login-dialog" class="login-dialog">
+      <div class="dialog-head">
+        <div>
+          <h2 id="login-title">登录站点</h2>
+          <div class="dialog-host" id="login-host"></div>
+        </div>
+        <button type="button" class="icon dialog-close" id="login-close" aria-label="取消登录">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <div class="browser-window">
+        <div class="browser-bar">
+          <span class="win-dot"></span>
+          <span class="win-dot"></span>
+          <span class="win-dot"></span>
+          <span class="address-pill">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" /><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" /></svg>
+            <span id="login-address"></span>
+          </span>
+        </div>
+        <div class="browser-body">
+          <span class="window-icon">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7v10H6M9 8H2m0 0 2.5-2.5M2 8l2.5 2.5" /></svg>
+          </span>
+          <div>
+            <div class="window-title">已打开专用登录窗口</div>
+            <div class="window-desc">完成登录后窗口会自动关闭并继续签到</div>
+          </div>
+        </div>
+      </div>
+      <div class="login-steps">
+        <span class="step done"><span class="step-dot">✓</span>已打开窗口</span>
+        <span class="step-line"></span>
+        <span class="step active"><i class="spin"></i>等待登录</span>
+        <span class="step-line"></span>
+        <span class="step"><span class="step-dot">3</span>保存并签到</span>
+      </div>
+      <div class="privacy-note">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13 3.6v4.2c0 3-2 5.2-5 6.4-3-1.2-5-3.4-5-6.4V3.6L8 1.8Z" /><path d="m5.6 8 1.7 1.7 3.1-3.3" /></svg>
+        凭据只保存在本机，不读取账号密码
+      </div>
+      <div class="login-foot">
+        <span id="login-timer">等待登录… 00:00</span>
+        <button type="button" class="outline-btn" id="login-cancel">取消</button>
       </div>
     </dialog>
 

@@ -1,0 +1,331 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {
+  findTodayReward,
+  formatNewApiReward,
+  newApiAdapter,
+} from "../lib/adapters.mjs"
+
+const origin = "https://site.test"
+const fixedNow = Date.parse("2026-12-17T00:30:00Z")
+const jsonResponse = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", ...headers },
+  })
+
+const meta = {
+  quotaDisplayType: "USD",
+  quotaPerUnit: 500000,
+  usdExchangeRate: 7.3,
+  customCurrencySymbol: "¤",
+  customCurrencyExchangeRate: 1,
+}
+
+test("probe detects New API support, disabled check-in, unreachable and unsupported", async () => {
+  const supported = await newApiAdapter.probe(origin, {
+    fetch: async () =>
+      jsonResponse({
+        success: true,
+        data: {
+          checkin_enabled: true,
+          turnstile_check: true,
+          quota_display_type: "USD",
+          quota_per_unit: 500000,
+          system_name: "Test",
+        },
+      }),
+  })
+  assert.equal(supported.status, "supported")
+  assert.equal(supported.turnstile, true)
+  assert.equal(supported.meta.quotaPerUnit, 500000)
+
+  const disabled = await newApiAdapter.probe(origin, {
+    fetch: async () =>
+      jsonResponse({ success: true, data: { checkin_enabled: false, turnstile_check: false } }),
+  })
+  assert.equal(disabled.status, "disabled-feature")
+
+  const down = await newApiAdapter.probe(origin, {
+    fetch: async () => new Response("error code: 1033", { status: 530 }),
+  })
+  assert.equal(down.status, "unreachable")
+  assert.equal(down.message, "HTTP 530")
+
+  const missing = await newApiAdapter.probe(origin, {
+    fetch: async () => new Response("not found", { status: 404 }),
+  })
+  assert.equal(missing.status, "unsupported")
+
+  const other = await newApiAdapter.probe(origin, {
+    fetch: async () => jsonResponse({ success: true, data: { title: "Other" } }),
+  })
+  assert.equal(other.status, "unsupported")
+
+  const network = await newApiAdapter.probe(origin, {
+    fetch: async () => {
+      throw new TypeError("fetch failed")
+    },
+  })
+  assert.equal(network.status, "unreachable")
+  assert.equal(network.message, "网络错误")
+})
+
+test("verify refreshes a modern New API browser session and persists the rotated cookie", async () => {
+  const calls = []
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, init })
+    return jsonResponse(
+      {
+        success: true,
+        data: {
+          access_token: "access-1",
+          token_type: "Bearer",
+          access_expires_at: 1800000000,
+          session: { sid: "sid-1" },
+        },
+      },
+      200,
+      { "set-cookie": "new_api_refresh=rotated-1; Path=/api/user/auth; HttpOnly; Secure; SameSite=Strict" },
+    )
+  }
+  const verified = await newApiAdapter.verify(
+    origin,
+    {
+      cookies: [
+        { name: "new_api_refresh", value: "old-1", domain: "site.test", path: "/api/user/auth" },
+      ],
+      localStorage: {},
+    },
+    { fetch, now: () => fixedNow },
+  )
+  assert.equal(verified.ok, true)
+  assert.equal(verified.credential.mode, "session")
+  assert.equal(verified.credential.accessToken, "access-1")
+  assert.equal(
+    verified.credential.cookies.find((cookie) => cookie.name === "new_api_refresh").value,
+    "rotated-1",
+  )
+  assert.equal(calls.length, 1)
+  assert.match(calls[0].url, /\/api\/user\/auth\/refresh$/)
+  assert.equal(calls[0].init.method, "POST")
+  assert.equal(calls[0].init.headers.Origin, origin)
+  assert.match(calls[0].init.headers.Cookie, /new_api_refresh=old-1/)
+})
+
+test("verify rejects an expired refresh session and falls back to legacy localStorage tokens", async () => {
+  const expired = await newApiAdapter.verify(
+    origin,
+    {
+      cookies: [{ name: "new_api_refresh", value: "old", domain: "site.test", path: "/api/user/auth" }],
+      localStorage: {},
+    },
+    {
+      fetch: async () =>
+        jsonResponse({ success: false, code: "AUTH_SESSION_REQUIRED", message: "expired" }, 401),
+      now: () => fixedNow,
+    },
+  )
+  assert.equal(expired.ok, false)
+
+  const legacy = await newApiAdapter.verify(
+    origin,
+    { cookies: [], localStorage: { auth_token: "legacy-token-123456" } },
+    {
+      fetch: async (url, init) => {
+        assert.match(url, /\/api\/user\/self$/)
+        assert.equal(init.headers.Authorization, "Bearer legacy-token-123456")
+        return jsonResponse({ success: true, data: { id: 1 } })
+      },
+      now: () => fixedNow,
+    },
+  )
+  assert.equal(legacy.ok, true)
+  assert.equal(legacy.credential.mode, "legacy")
+  assert.equal(legacy.credential.accessToken, "legacy-token-123456")
+})
+
+test("checkin claims reward and formats it with the site currency settings", async () => {
+  const calls = []
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {}, body: init.body })
+    if ((init.method || "GET") === "GET") {
+      return jsonResponse({
+        success: true,
+        data: { enabled: true, stats: { checked_in_today: false, records: [] } },
+      })
+    }
+    return jsonResponse({ success: true, data: { quota_awarded: 250000, checkin_date: "2026-12-17" } })
+  }
+  const result = await newApiAdapter.checkin(
+    origin,
+    { mode: "session", accessToken: "tok", accessExpiresAt: fixedNow + 3_600_000, cookies: [] },
+    {
+      fetch,
+      now: () => fixedNow,
+      probe: { meta, turnstile: false },
+    },
+  )
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.result.reward, "$0.50")
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0].url, `${origin}/api/user/checkin`)
+  assert.equal(calls[0].headers.Authorization, "Bearer tok")
+  assert.equal(calls[1].method, "POST")
+  assert.equal(calls[1].body, "{}")
+})
+
+test("checkin maps already-checked status from GET without posting", async () => {
+  let posts = 0
+  const fetch = async (url, init = {}) => {
+    if ((init.method || "GET") === "POST") posts += 1
+    return jsonResponse({
+      success: true,
+      data: {
+        enabled: true,
+        stats: {
+          checked_in_today: true,
+          records: [{ checkin_date: "2026-12-17", quota_awarded: 500000 }],
+        },
+      },
+    })
+  }
+  const result = await newApiAdapter.checkin(
+    origin,
+    { mode: "session", accessToken: "tok", accessExpiresAt: fixedNow + 3_600_000, cookies: [] },
+    { fetch, now: () => fixedNow, probe: { meta } },
+  )
+  assert.equal(result.result.state, "done")
+  assert.equal(result.result.reward, "$1.00")
+  assert.equal(posts, 0)
+})
+
+test("checkin refreshes an expired access token before calling the check-in API", async () => {
+  const calls = []
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {} })
+    if (url.endsWith("/api/user/auth/refresh")) {
+      return jsonResponse(
+        { success: true, data: { access_token: "access-2", access_expires_at: 1800000000 } },
+        200,
+        { "set-cookie": "new_api_refresh=new-cookie; Path=/api/user/auth; HttpOnly; Secure" },
+      )
+    }
+    if ((init.method || "GET") === "GET") {
+      return jsonResponse({
+        success: true,
+        data: { enabled: true, stats: { checked_in_today: false, records: [] } },
+      })
+    }
+    assert.equal(init.headers.Authorization, "Bearer access-2")
+    return jsonResponse({ success: true, data: { quota_awarded: 250000 } })
+  }
+  const credential = {
+    mode: "session",
+    accessToken: "stale-token",
+    accessExpiresAt: fixedNow - 10_000,
+    cookies: [{ name: "new_api_refresh", value: "old-cookie", domain: "site.test", path: "/api/user/auth" }],
+  }
+  const result = await newApiAdapter.checkin(origin, credential, {
+    fetch,
+    now: () => fixedNow,
+    probe: { meta },
+  })
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.credential.accessToken, "access-2")
+  assert.equal(
+    result.credential.cookies.find((cookie) => cookie.name === "new_api_refresh").value,
+    "new-cookie",
+  )
+  assert.equal(calls[0].url.endsWith("/api/user/auth/refresh"), true)
+})
+
+test("checkin reports an expired login when the refresh token is rejected", async () => {
+  let checkinCalls = 0
+  const fetch = async (url, init = {}) => {
+    if (url.endsWith("/api/user/auth/refresh")) {
+      return jsonResponse({ success: false, message: "invalid" }, 401)
+    }
+    checkinCalls += 1
+    return jsonResponse({ success: true })
+  }
+  const result = await newApiAdapter.checkin(
+    origin,
+    {
+      mode: "session",
+      accessToken: "",
+      accessExpiresAt: 0,
+      cookies: [{ name: "new_api_refresh", value: "old", domain: "site.test", path: "/api/user/auth" }],
+    },
+    { fetch, now: () => fixedNow, probe: { meta } },
+  )
+  assert.equal(result.result.state, "need_login")
+  assert.equal(result.result.expired, true)
+  assert.equal(checkinCalls, 0)
+})
+
+test("checkin maps Turnstile failures, already-checked POST errors, 429 and authorization failures", async () => {
+  const baseCredential = {
+    mode: "session",
+    accessToken: "tok",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+  }
+  const checkinWith = (postResponse) =>
+    newApiAdapter.checkin(origin, structuredClone(baseCredential), {
+      now: () => fixedNow,
+      probe: { meta, turnstile: true },
+      fetch: async (url, init = {}) => {
+        if ((init.method || "GET") === "GET") {
+          return jsonResponse({
+            success: true,
+            data: { enabled: true, stats: { checked_in_today: false, records: [] } },
+          })
+        }
+        return postResponse()
+      },
+    })
+
+  const turnstile = await checkinWith(() =>
+    jsonResponse({ success: false, message: "Turnstile token is empty" }),
+  )
+  assert.equal(turnstile.result.state, "manual")
+
+  const already = await checkinWith(() =>
+    jsonResponse({ success: false, message: "Already checked in today" }),
+  )
+  assert.equal(already.result.state, "done")
+
+  const limited = await checkinWith(() => new Response("slow down", { status: 429 }))
+  assert.equal(limited.result.state, "failed")
+  assert.equal(limited.result.transient, true)
+
+  const unauthorized = await newApiAdapter.checkin(origin, structuredClone(baseCredential), {
+    now: () => fixedNow,
+    probe: { meta },
+    fetch: async () =>
+      jsonResponse(
+        { success: false, code: "AUTH_UNAUTHORIZED", message: "Unauthorized, invalid access token" },
+        401,
+      ),
+  })
+  assert.equal(unauthorized.result.state, "need_login")
+  assert.equal(unauthorized.result.expired, true)
+})
+
+test("reward helpers format currency and find today's record", () => {
+  assert.equal(formatNewApiReward(250000, meta), "$0.50")
+  assert.equal(formatNewApiReward(500000, { ...meta, quotaDisplayType: "CNY" }), "¥7.30")
+  assert.equal(
+    formatNewApiReward(500000, {
+      ...meta,
+      quotaDisplayType: "CUSTOM",
+      customCurrencySymbol: "BTC",
+      customCurrencyExchangeRate: 0.001,
+    }),
+    "BTC0.001",
+  )
+  assert.equal(formatNewApiReward(undefined, meta), undefined)
+  assert.equal(findTodayReward([{ checkin_date: "2026-12-17", quota_awarded: 42 }], fixedNow), 42)
+  assert.equal(findTodayReward([{ checkin_date: "2026-12-16", quota_awarded: 42 }], fixedNow), undefined)
+})

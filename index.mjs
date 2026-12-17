@@ -16,6 +16,7 @@ export default {
         port: Number(options?.port),
         dataDir: options?.dataDir,
         configDir: input?.directory,
+        browser: options?.browser,
       }).catch((error) => {
         started = null
         throw error
