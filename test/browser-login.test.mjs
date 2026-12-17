@@ -5,7 +5,6 @@ import {
   defaultProfileDir,
   domainMatchesHost,
   extractExeFromCommand,
-  filterAuthStorage,
   findBrowserExecutables,
   parseDevToolsPort,
 } from "../lib/browser-login.mjs"
@@ -28,19 +27,6 @@ test("domain matching accepts host and subdomain cookies only", () => {
   assert.equal(domainMatchesHost("", "happycoding.xyz"), false)
 })
 
-test("auth storage filter keeps only auth-like keys and bounds values", () => {
-  assert.deepEqual(
-    filterAuthStorage({
-      auth_token: "abc",
-      refresh_token: "def",
-      theme: "dark",
-      "new-api:auth-session": "1",
-      huge: "x".repeat(10_000),
-    }),
-    { auth_token: "abc", refresh_token: "def", "new-api:auth-session": "1" },
-  )
-})
-
 test("browser helpers parse DevTools ports, commands and args", () => {
   assert.equal(parseDevToolsPort("9222\n/devtools/browser/x\n"), 9222)
   assert.equal(parseDevToolsPort("not-a-port"), null)
@@ -55,6 +41,27 @@ test("browser helpers parse DevTools ports, commands and args", () => {
   assert.ok(args.includes("--user-data-dir=C:\\profile"))
   assert.ok(args.includes("--remote-debugging-port=0"))
   assert.equal(args[args.length - 1], "https://site.test/login")
+
+  const loginArgs = buildBrowserArgs("C:\\x\\chrome.exe", {
+    userDataDir: "C:\\profile",
+    url: "https://site.test/login",
+    platform: "win32",
+    stat: () => null,
+    remoteDebugging: false,
+  })
+  assert.equal(loginArgs.includes("--remote-debugging-port=0"), false)
+  assert.equal(loginArgs[loginArgs.length - 1], "https://site.test/login")
+
+  const captureArgs = buildBrowserArgs("C:\\x\\chrome.exe", {
+    userDataDir: "C:\\profile",
+    url: "about:blank",
+    platform: "win32",
+    stat: () => null,
+    remoteDebugging: true,
+    headless: true,
+  })
+  assert.ok(captureArgs.includes("--headless=new"))
+  assert.ok(captureArgs.includes("--remote-debugging-port=0"))
 })
 
 test("browser discovery prefers a custom executable and skips absent files", async () => {
