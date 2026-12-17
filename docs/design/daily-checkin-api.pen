@@ -22953,6 +22953,3980 @@
           ]
         }
       ]
+    },
+    {
+      "type": "page",
+      "id": "K559h",
+      "name": "滚动条设计",
+      "children": [
+        {
+          "type": "frame",
+          "id": "Jk7tG",
+          "x": 0,
+          "y": 0,
+          "name": "滚动条方案",
+          "theme": {
+            "mode": "light"
+          },
+          "width": 1360,
+          "height": 820,
+          "fill": [
+            {
+              "type": "gradient",
+              "gradientType": "radial",
+              "enabled": true,
+              "rotation": 180,
+              "size": {
+                "width": 1200,
+                "height": 560
+              },
+              "colors": [
+                {
+                  "color": "$bg-glow",
+                  "position": 0
+                },
+                {
+                  "color": "$bg-glow-end",
+                  "position": 0.72
+                }
+              ],
+              "center": {
+                "y": 0
+              }
+            },
+            "$bg"
+          ],
+          "layout": "vertical",
+          "gap": 16,
+          "padding": 40,
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "cYmRy",
+              "name": "Scroll Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 3,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "hLO0n",
+                  "name": "Scroll Title",
+                  "fill": "$fg",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 20,
+                  "fontWeight": "600",
+                  "letterSpacing": -0.2,
+                  "content": "滚动条设计"
+                },
+                {
+                  "type": "text",
+                  "id": "KFeQu",
+                  "name": "Scroll Subline",
+                  "fill": "$dim",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 12,
+                  "fontWeight": "normal",
+                  "content": "插件页面与弹窗共用 · 浅色 / 深色对照 · 不显示两端箭头与额外按钮"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "EJaw5",
+              "name": "Scroll Columns",
+              "width": "fill_container",
+              "gap": 25,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "jiQbo",
+                  "name": "Scroll Candidate A",
+                  "width": 410,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "uutdU",
+                      "name": "Scroll Candidate Header A",
+                      "width": "fill_container",
+                      "gap": 7,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "t7cbtQ",
+                          "name": "Scroll Candidate Title A",
+                          "fill": "$fg",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "600",
+                          "content": "A · 细胶囊 · 透明轨道"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PoqWW",
+                          "name": "Scroll Candidate Badge A",
+                          "fill": "$surface-2",
+                          "cornerRadius": "$radius-pill",
+                          "padding": [
+                            2,
+                            7
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xmq1W",
+                              "name": "Scroll Candidate Badge Text A",
+                              "fill": "$fg",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 10,
+                              "fontWeight": "600",
+                              "content": "推荐"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "vZkKm",
+                      "name": "Scroll Candidate Desc A",
+                      "width": "fill_container",
+                      "fill": "$dim",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 11,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.4,
+                      "content": "10px 命中区，默认 4px 墨/白半透明胶囊，悬停增到 6px 并加深；无轨道、无箭头。最接近现有卡片语言；代价是细，触屏或高缩放下需要更准的指针。",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "pzmR3",
+                      "name": "Light Label A",
+                      "fill": "$dim",
+                      "fontFamily": "$font-mono",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.4,
+                      "content": "浅色"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lJSmb",
+                      "name": "Preview A light",
+                      "theme": {
+                        "mode": "light"
+                      },
+                      "width": 410,
+                      "height": 260,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 12,
+                      "layout": "none",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "snyrp",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Mock Page",
+                          "width": 392,
+                          "height": 260,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": 9,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "gR6Uw",
+                              "name": "Mock Top Bar",
+                              "width": "fill_container",
+                              "height": 22,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "ly47k",
+                                  "name": "Mock Logo",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "$action",
+                                  "cornerRadius": 6,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "R8fvoU",
+                                      "name": "Mock Logo Icon",
+                                      "width": 11,
+                                      "height": 11,
+                                      "library": "lucide",
+                                      "icon": "calendar-check",
+                                      "fill": "$action-fg"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "n5BZv",
+                                  "name": "Mock Title",
+                                  "fill": "$fg",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "600",
+                                  "content": "每日签到"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "NumCs",
+                                  "name": "Mock Date",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "12月17日"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "zOOMO",
+                                  "name": "Mock Top Spacer",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "FSd03",
+                                  "name": "Mock Add",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "＋ 添加"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "VT06Y",
+                              "name": "Mock Hero",
+                              "width": "fill_container",
+                              "height": 82,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "fill": "$surface",
+                              "cornerRadius": 9,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "MIoBU",
+                                  "name": "Mock Hero Top",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "MRyMM",
+                                      "name": "Mock Hero Title",
+                                      "fill": "$fg",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "600",
+                                      "content": "今天的签到，还有 4 个站点"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "HgPDh",
+                                      "name": "Mock Hero Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "EKtbH",
+                                      "name": "Mock Sign Button",
+                                      "fill": "$action",
+                                      "cornerRadius": 5,
+                                      "padding": [
+                                        3,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Ocjtm",
+                                          "name": "Mock Sign Label",
+                                          "fill": "$action-fg",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 8,
+                                          "fontWeight": "600",
+                                          "content": "全部签到"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Z1EzuQ",
+                                  "name": "Mock Hero Sub",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 8,
+                                  "fontWeight": "normal",
+                                  "content": "自动签到已于 08:26 执行 · 明天 08:00–10:00 之间随机"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "BrwqJ",
+                                  "name": "Mock Strip",
+                                  "width": "fill_container",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "KnMnl",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "GstOW",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "zpnk2",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$danger",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "dm6QR",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "KJ7bV",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "p754pt",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "AXegP",
+                              "name": "Mock Cards",
+                              "width": "fill_container",
+                              "height": 118,
+                              "gap": 9,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "g2Mu8j",
+                                  "name": "Mock Card H",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "i5DVo",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "Ndzh8",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "NIicX",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "H"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "n7moj",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "yK09T",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "HappyCoding 公益站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "RNFvu",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "happycoding.xyz"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "H3tln",
+                                      "name": "Mock Badge",
+                                      "fill": "$success-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "JoYHG",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "check",
+                                          "fill": "$success"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "k94flA",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$success",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "已签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "BVXsX",
+                                      "name": "Mock Reward",
+                                      "fill": "$success",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 7,
+                                      "fontWeight": "600",
+                                      "content": "+$0.50"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "udKM4",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "crnXL",
+                                  "name": "Mock Card 工",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "N1ia7",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "jwqA8",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "h90q4",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "工"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "rsKbN",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Q8aoJ",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "工艺站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "nEaYg",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "gy.linuxdo.si"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "c7Yw1D",
+                                      "name": "Mock Badge",
+                                      "fill": "$warning-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "P2rIn",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "triangle-alert",
+                                          "fill": "$warning"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "DXthH",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$warning",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "需网页签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "QKKZq",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h0KbV",
+                          "x": 403,
+                          "y": 48,
+                          "name": "Scroll Thumb",
+                          "width": 4,
+                          "height": 108,
+                          "fill": "#1d1d1f2e",
+                          "cornerRadius": 999
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "T4ohZD",
+                      "name": "Scroll Gap A",
+                      "width": "fill_container",
+                      "height": 2
+                    },
+                    {
+                      "type": "text",
+                      "id": "O2xdbd",
+                      "name": "Dark Label A",
+                      "fill": "$dim",
+                      "fontFamily": "$font-mono",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.4,
+                      "content": "深色"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "xIPiW",
+                      "name": "Preview A dark",
+                      "theme": {
+                        "mode": "dark"
+                      },
+                      "width": 410,
+                      "height": 260,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 12,
+                      "layout": "none",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "AmbN7",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Mock Page",
+                          "width": 392,
+                          "height": 260,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": 9,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "eqXbW",
+                              "name": "Mock Top Bar",
+                              "width": "fill_container",
+                              "height": 22,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "R0Elar",
+                                  "name": "Mock Logo",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "$action",
+                                  "cornerRadius": 6,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "FSE5l",
+                                      "name": "Mock Logo Icon",
+                                      "width": 11,
+                                      "height": 11,
+                                      "library": "lucide",
+                                      "icon": "calendar-check",
+                                      "fill": "$action-fg"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "CAa3i",
+                                  "name": "Mock Title",
+                                  "fill": "$fg",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "600",
+                                  "content": "每日签到"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "a9JVg",
+                                  "name": "Mock Date",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "12月17日"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "C2F88C",
+                                  "name": "Mock Top Spacer",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "iswwm",
+                                  "name": "Mock Add",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "＋ 添加"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "E2MXeK",
+                              "name": "Mock Hero",
+                              "width": "fill_container",
+                              "height": 82,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "fill": "$surface",
+                              "cornerRadius": 9,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "U1xUK",
+                                  "name": "Mock Hero Top",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "RfX1Q",
+                                      "name": "Mock Hero Title",
+                                      "fill": "$fg",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "600",
+                                      "content": "今天的签到，还有 4 个站点"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "XSNBR",
+                                      "name": "Mock Hero Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "MA2zT",
+                                      "name": "Mock Sign Button",
+                                      "fill": "$action",
+                                      "cornerRadius": 5,
+                                      "padding": [
+                                        3,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "yU4MI",
+                                          "name": "Mock Sign Label",
+                                          "fill": "$action-fg",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 8,
+                                          "fontWeight": "600",
+                                          "content": "全部签到"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Nwwkw",
+                                  "name": "Mock Hero Sub",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 8,
+                                  "fontWeight": "normal",
+                                  "content": "自动签到已于 08:26 执行 · 明天 08:00–10:00 之间随机"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Yab3Z",
+                                  "name": "Mock Strip",
+                                  "width": "fill_container",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "n4sKc",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "N8WnXs",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "aYaM5",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$danger",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "vdKKL",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "wKYSe",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "YuBeT",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "E4mOU",
+                              "name": "Mock Cards",
+                              "width": "fill_container",
+                              "height": 118,
+                              "gap": 9,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "PxYCt",
+                                  "name": "Mock Card H",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "FmcOz",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "KmWrp",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "R1ZRtT",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "H"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "IFwlR",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "DfgBb",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "HappyCoding 公益站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "W8468",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "happycoding.xyz"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "DKItT",
+                                      "name": "Mock Badge",
+                                      "fill": "$success-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "BMr6e",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "check",
+                                          "fill": "$success"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "LJCQI",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$success",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "已签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "m77Hfy",
+                                      "name": "Mock Reward",
+                                      "fill": "$success",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 7,
+                                      "fontWeight": "600",
+                                      "content": "+$0.50"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "BaKPu",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "QkBDt",
+                                  "name": "Mock Card 工",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "AN34V",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "o0SKua",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "nLNxt",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "工"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "k09XcN",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "WpXAP",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "工艺站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "z5lAF",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "gy.linuxdo.si"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "hHsHP",
+                                      "name": "Mock Badge",
+                                      "fill": "$warning-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "M5b8X",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "triangle-alert",
+                                          "fill": "$warning"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "quaU7",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$warning",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "需网页签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "QPBIO",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "b9f8wo",
+                          "x": 403,
+                          "y": 48,
+                          "name": "Scroll Thumb",
+                          "width": 4,
+                          "height": 108,
+                          "fill": "#f5f5f736",
+                          "cornerRadius": 999
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "n5yQ9",
+                      "name": "States A",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "o2Pjvs",
+                          "name": "State 默认",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "LBYdv",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "#00000000",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "H0jOLe",
+                                  "x": 7,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 4,
+                                  "height": 22,
+                                  "fill": "#1d1d1f2e",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "zy5Yn",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "默认"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AAp9T",
+                          "name": "State 悬停",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "hjvXx",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "#00000000",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "nU2Wl",
+                                  "x": 6,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 6,
+                                  "height": 22,
+                                  "fill": "#1d1d1f52",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "oIXRA",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "悬停"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "BeU6y",
+                          "name": "State 拖动",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "fL0Ya",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "#00000000",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "TZm89",
+                                  "x": 6,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 6,
+                                  "height": 22,
+                                  "fill": "#1d1d1f73",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "n9siH",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "拖动"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PIIyu",
+                          "name": "States Spacer",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "xng5H",
+                          "name": "State Hint",
+                          "fill": "$dim",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 9,
+                          "fontWeight": "normal",
+                          "content": "悬停加粗并加深"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "m5SGj",
+                  "name": "Scroll Candidate B",
+                  "width": 410,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "sSevb",
+                      "name": "Scroll Candidate Header B",
+                      "width": "fill_container",
+                      "gap": 7,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HXKlN",
+                          "name": "Scroll Candidate Title B",
+                          "fill": "$fg",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "600",
+                          "content": "B · 贴边细线"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "holRP",
+                      "name": "Scroll Candidate Desc B",
+                      "width": "fill_container",
+                      "fill": "$dim",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 11,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.4,
+                      "content": "滚动条贴右边缘默认只露 3px 细线，悬停展开成 6px 胶囊。最不抢空间；代价是默认状态存在感很低，不容易一眼发现还可以继续滚动。",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "cJHqG",
+                      "name": "Light Label B",
+                      "fill": "$dim",
+                      "fontFamily": "$font-mono",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.4,
+                      "content": "浅色"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EdDYJ",
+                      "name": "Preview B light",
+                      "theme": {
+                        "mode": "light"
+                      },
+                      "width": 410,
+                      "height": 260,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 12,
+                      "layout": "none",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "llb1f",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Mock Page",
+                          "width": 392,
+                          "height": 260,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": 9,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "NAGfD",
+                              "name": "Mock Top Bar",
+                              "width": "fill_container",
+                              "height": 22,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "mh3qB",
+                                  "name": "Mock Logo",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "$action",
+                                  "cornerRadius": 6,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "IXohv",
+                                      "name": "Mock Logo Icon",
+                                      "width": 11,
+                                      "height": 11,
+                                      "library": "lucide",
+                                      "icon": "calendar-check",
+                                      "fill": "$action-fg"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "txOrK",
+                                  "name": "Mock Title",
+                                  "fill": "$fg",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "600",
+                                  "content": "每日签到"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "xT1sj",
+                                  "name": "Mock Date",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "12月17日"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "h4ots",
+                                  "name": "Mock Top Spacer",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "wdpuW",
+                                  "name": "Mock Add",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "＋ 添加"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "T3opA3",
+                              "name": "Mock Hero",
+                              "width": "fill_container",
+                              "height": 82,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "fill": "$surface",
+                              "cornerRadius": 9,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Bu82V",
+                                  "name": "Mock Hero Top",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "eddhc",
+                                      "name": "Mock Hero Title",
+                                      "fill": "$fg",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "600",
+                                      "content": "今天的签到，还有 4 个站点"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "rGNcE",
+                                      "name": "Mock Hero Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "u6z1v",
+                                      "name": "Mock Sign Button",
+                                      "fill": "$action",
+                                      "cornerRadius": 5,
+                                      "padding": [
+                                        3,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "ZP8it",
+                                          "name": "Mock Sign Label",
+                                          "fill": "$action-fg",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 8,
+                                          "fontWeight": "600",
+                                          "content": "全部签到"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "bGtqS",
+                                  "name": "Mock Hero Sub",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 8,
+                                  "fontWeight": "normal",
+                                  "content": "自动签到已于 08:26 执行 · 明天 08:00–10:00 之间随机"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "W6Dwhw",
+                                  "name": "Mock Strip",
+                                  "width": "fill_container",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "LjLMv",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "gTYWf",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "EhSgi",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$danger",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "to4PX",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Z6Y2fx",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "CLhDu",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "kjpck",
+                              "name": "Mock Cards",
+                              "width": "fill_container",
+                              "height": 118,
+                              "gap": 9,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "lXPGo",
+                                  "name": "Mock Card H",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "u0zw86",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "huxrB",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "koSY9",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "H"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "Z1ibz",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "uB7YO",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "HappyCoding 公益站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "oXmUs",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "happycoding.xyz"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "M82eqs",
+                                      "name": "Mock Badge",
+                                      "fill": "$success-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "b9Sm98",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "check",
+                                          "fill": "$success"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "a1M5L",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$success",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "已签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "ZkQza",
+                                      "name": "Mock Reward",
+                                      "fill": "$success",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 7,
+                                      "fontWeight": "600",
+                                      "content": "+$0.50"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "WtLFE",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "YMQPa",
+                                  "name": "Mock Card 工",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "Hc05U",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "z697Fj",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "TfjaD",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "工"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "v1g7x",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "HQ7cO",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "工艺站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "w9cvp",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "gy.linuxdo.si"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "qKluD",
+                                      "name": "Mock Badge",
+                                      "fill": "$warning-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "GIcqB",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "triangle-alert",
+                                          "fill": "$warning"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "g2cA8",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$warning",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "需网页签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "ADIXB",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "cSjZt",
+                          "x": 405,
+                          "y": 48,
+                          "name": "Scroll Thumb",
+                          "width": 3,
+                          "height": 108,
+                          "fill": "#1d1d1f38",
+                          "cornerRadius": 999
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yBpyK",
+                      "name": "Scroll Gap B",
+                      "width": "fill_container",
+                      "height": 2
+                    },
+                    {
+                      "type": "text",
+                      "id": "oD7TV",
+                      "name": "Dark Label B",
+                      "fill": "$dim",
+                      "fontFamily": "$font-mono",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.4,
+                      "content": "深色"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "qIeSW",
+                      "name": "Preview B dark",
+                      "theme": {
+                        "mode": "dark"
+                      },
+                      "width": 410,
+                      "height": 260,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 12,
+                      "layout": "none",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "NP7Y1",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Mock Page",
+                          "width": 392,
+                          "height": 260,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": 9,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "llz7S",
+                              "name": "Mock Top Bar",
+                              "width": "fill_container",
+                              "height": 22,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "zbusq",
+                                  "name": "Mock Logo",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "$action",
+                                  "cornerRadius": 6,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "NgEeA",
+                                      "name": "Mock Logo Icon",
+                                      "width": 11,
+                                      "height": 11,
+                                      "library": "lucide",
+                                      "icon": "calendar-check",
+                                      "fill": "$action-fg"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "nR8NO",
+                                  "name": "Mock Title",
+                                  "fill": "$fg",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "600",
+                                  "content": "每日签到"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "yqJLi",
+                                  "name": "Mock Date",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "12月17日"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "R3Qp20",
+                                  "name": "Mock Top Spacer",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "G1oGu",
+                                  "name": "Mock Add",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "＋ 添加"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "quujd",
+                              "name": "Mock Hero",
+                              "width": "fill_container",
+                              "height": 82,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "fill": "$surface",
+                              "cornerRadius": 9,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "iUk64",
+                                  "name": "Mock Hero Top",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "EWbS2",
+                                      "name": "Mock Hero Title",
+                                      "fill": "$fg",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "600",
+                                      "content": "今天的签到，还有 4 个站点"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "SpIpG",
+                                      "name": "Mock Hero Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "xA6K7",
+                                      "name": "Mock Sign Button",
+                                      "fill": "$action",
+                                      "cornerRadius": 5,
+                                      "padding": [
+                                        3,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Wngs1",
+                                          "name": "Mock Sign Label",
+                                          "fill": "$action-fg",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 8,
+                                          "fontWeight": "600",
+                                          "content": "全部签到"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tGroB",
+                                  "name": "Mock Hero Sub",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 8,
+                                  "fontWeight": "normal",
+                                  "content": "自动签到已于 08:26 执行 · 明天 08:00–10:00 之间随机"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "VSi6x",
+                                  "name": "Mock Strip",
+                                  "width": "fill_container",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "n2k9M",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Jf2cl",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "fQlOW",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$danger",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Ad5h3",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "qnSWL",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "uWacA",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "CMu6T",
+                              "name": "Mock Cards",
+                              "width": "fill_container",
+                              "height": 118,
+                              "gap": 9,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Hzlo5",
+                                  "name": "Mock Card H",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "QJ3xA",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "x6B70",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "h3Ocd",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "H"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "KbtNm",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "S3cacP",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "HappyCoding 公益站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "px6yb",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "happycoding.xyz"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "P5TWF",
+                                      "name": "Mock Badge",
+                                      "fill": "$success-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "EIUZ4",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "check",
+                                          "fill": "$success"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "vpu2P",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$success",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "已签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "ZWD0V",
+                                      "name": "Mock Reward",
+                                      "fill": "$success",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 7,
+                                      "fontWeight": "600",
+                                      "content": "+$0.50"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Yg9gb",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "jkzCo",
+                                  "name": "Mock Card 工",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "A02j5",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "shQNZ",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "sIXHw",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "工"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "X88KZQ",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "fyrYa",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "工艺站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "N1Z5gC",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "gy.linuxdo.si"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "TYA8T",
+                                      "name": "Mock Badge",
+                                      "fill": "$warning-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "SJpF5",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "triangle-alert",
+                                          "fill": "$warning"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "G9LaAw",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$warning",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "需网页签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "JE4gJ",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ap1k5",
+                          "x": 405,
+                          "y": 48,
+                          "name": "Scroll Thumb",
+                          "width": 3,
+                          "height": 108,
+                          "fill": "#f5f5f740",
+                          "cornerRadius": 999
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ElsKV",
+                      "name": "States B",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "z5RkIM",
+                          "name": "State 默认",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "b2dQe",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "#00000000",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "geeu5",
+                                  "x": 8,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 3,
+                                  "height": 22,
+                                  "fill": "#1d1d1f38",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "fL860",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "默认"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ijdMl",
+                          "name": "State 悬停",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "w1Zyrs",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "#00000000",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "j1rc3r",
+                                  "x": 6,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 6,
+                                  "height": 22,
+                                  "fill": "#1d1d1f5c",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "yYPq9",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "悬停"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "jPGde",
+                          "name": "State 拖动",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "aMwuf",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "#00000000",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "v3nUz",
+                                  "x": 6,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 6,
+                                  "height": 22,
+                                  "fill": "#1d1d1f80",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "LZ8yd",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "拖动"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h8gxw",
+                          "name": "States Spacer",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "tcTg5",
+                          "name": "State Hint",
+                          "fill": "$dim",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 9,
+                          "fontWeight": "normal",
+                          "content": "悬停展开成胶囊"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "e1bzh1",
+                  "name": "Scroll Candidate C",
+                  "width": 410,
+                  "layout": "vertical",
+                  "gap": 6,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "yLMjd",
+                      "name": "Scroll Candidate Header C",
+                      "width": "fill_container",
+                      "gap": 7,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "cfNml",
+                          "name": "Scroll Candidate Title C",
+                          "fill": "$fg",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "600",
+                          "content": "C · 浅轨道 · 高对比滑块"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "o1Mij",
+                      "name": "Scroll Candidate Desc C",
+                      "width": "fill_container",
+                      "fill": "$dim",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 11,
+                      "fontWeight": "normal",
+                      "lineHeight": 1.4,
+                      "content": "保留 10px 浅色轨道，滑块对比更高。滚动位置最直观；代价是页面右侧会常驻一条灰色轨道，视觉上比透明轨道更重。",
+                      "textGrowth": "fixed-width"
+                    },
+                    {
+                      "type": "text",
+                      "id": "S72AnS",
+                      "name": "Light Label C",
+                      "fill": "$dim",
+                      "fontFamily": "$font-mono",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.4,
+                      "content": "浅色"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "w2hkDh",
+                      "name": "Preview C light",
+                      "theme": {
+                        "mode": "light"
+                      },
+                      "width": 410,
+                      "height": 260,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 12,
+                      "layout": "none",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "AHaDw",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Mock Page",
+                          "width": 392,
+                          "height": 260,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": 9,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "iRoIh",
+                              "name": "Mock Top Bar",
+                              "width": "fill_container",
+                              "height": 22,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "HJUtF",
+                                  "name": "Mock Logo",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "$action",
+                                  "cornerRadius": 6,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "S8ccY",
+                                      "name": "Mock Logo Icon",
+                                      "width": 11,
+                                      "height": 11,
+                                      "library": "lucide",
+                                      "icon": "calendar-check",
+                                      "fill": "$action-fg"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "l2s0r7",
+                                  "name": "Mock Title",
+                                  "fill": "$fg",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "600",
+                                  "content": "每日签到"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "UjvPc",
+                                  "name": "Mock Date",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "12月17日"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "t216B",
+                                  "name": "Mock Top Spacer",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "O4Rj8U",
+                                  "name": "Mock Add",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "＋ 添加"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "awTmG",
+                              "name": "Mock Hero",
+                              "width": "fill_container",
+                              "height": 82,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "fill": "$surface",
+                              "cornerRadius": 9,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "l0t2e",
+                                  "name": "Mock Hero Top",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "t8QiY",
+                                      "name": "Mock Hero Title",
+                                      "fill": "$fg",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "600",
+                                      "content": "今天的签到，还有 4 个站点"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "ai6Eg",
+                                      "name": "Mock Hero Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Kbs6Y",
+                                      "name": "Mock Sign Button",
+                                      "fill": "$action",
+                                      "cornerRadius": 5,
+                                      "padding": [
+                                        3,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "fKeMt",
+                                          "name": "Mock Sign Label",
+                                          "fill": "$action-fg",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 8,
+                                          "fontWeight": "600",
+                                          "content": "全部签到"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "KBrfR",
+                                  "name": "Mock Hero Sub",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 8,
+                                  "fontWeight": "normal",
+                                  "content": "自动签到已于 08:26 执行 · 明天 08:00–10:00 之间随机"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "RiwYI",
+                                  "name": "Mock Strip",
+                                  "width": "fill_container",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "wBfgZ",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "B3KnEd",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "nIAa6",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$danger",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "A32HD",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "w4aQOq",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "d3aFxf",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "NcSPr",
+                              "name": "Mock Cards",
+                              "width": "fill_container",
+                              "height": 118,
+                              "gap": 9,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "KgZ2C",
+                                  "name": "Mock Card H",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "j2JhQ",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "C4ptYE",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "YJSc6",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "H"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "xOwfQ",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "QxPu4",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "HappyCoding 公益站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "R2koXF",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "happycoding.xyz"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "DD9Nk",
+                                      "name": "Mock Badge",
+                                      "fill": "$success-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "j6JQAF",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "check",
+                                          "fill": "$success"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "ioSbb",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$success",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "已签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "NrIou",
+                                      "name": "Mock Reward",
+                                      "fill": "$success",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 7,
+                                      "fontWeight": "600",
+                                      "content": "+$0.50"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "cTWFa",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "PF5x6",
+                                  "name": "Mock Card 工",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "DHfQv",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "CdIia",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "T0NsBF",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "工"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "KQu4i",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "C1KOVo",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "工艺站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "vxKOy",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "gy.linuxdo.si"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "U5pcMC",
+                                      "name": "Mock Badge",
+                                      "fill": "$warning-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "x5x1O",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "triangle-alert",
+                                          "fill": "$warning"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "TBzk8",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$warning",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "需网页签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "T1jhB5",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "I5z5G",
+                          "x": 400,
+                          "y": 0,
+                          "name": "Scroll Track",
+                          "width": 10,
+                          "height": 260,
+                          "fill": "$surface-3"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "eWDmO",
+                          "x": 402,
+                          "y": 48,
+                          "name": "Scroll Thumb",
+                          "width": 5,
+                          "height": 108,
+                          "fill": "#1d1d1f59",
+                          "cornerRadius": 999
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "XhQVI",
+                      "name": "Scroll Gap C",
+                      "width": "fill_container",
+                      "height": 2
+                    },
+                    {
+                      "type": "text",
+                      "id": "IUSjA",
+                      "name": "Dark Label C",
+                      "fill": "$dim",
+                      "fontFamily": "$font-mono",
+                      "fontSize": 10,
+                      "fontWeight": "normal",
+                      "letterSpacing": 0.4,
+                      "content": "深色"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "gISXd",
+                      "name": "Preview C dark",
+                      "theme": {
+                        "mode": "dark"
+                      },
+                      "width": 410,
+                      "height": 260,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "fill": "$bg",
+                      "cornerRadius": 12,
+                      "layout": "none",
+                      "clip": true,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "uGUQF",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Mock Page",
+                          "width": 392,
+                          "height": 260,
+                          "fill": "$bg",
+                          "layout": "vertical",
+                          "gap": 9,
+                          "padding": [
+                            12,
+                            14
+                          ],
+                          "clip": true,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "F9RSW9",
+                              "name": "Mock Top Bar",
+                              "width": "fill_container",
+                              "height": 22,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "M78ab",
+                                  "name": "Mock Logo",
+                                  "width": 20,
+                                  "height": 20,
+                                  "fill": "$action",
+                                  "cornerRadius": 6,
+                                  "justifyContent": "center",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "hpZVA",
+                                      "name": "Mock Logo Icon",
+                                      "width": 11,
+                                      "height": 11,
+                                      "library": "lucide",
+                                      "icon": "calendar-check",
+                                      "fill": "$action-fg"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "jgDA6",
+                                  "name": "Mock Title",
+                                  "fill": "$fg",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "600",
+                                  "content": "每日签到"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "b1OL4",
+                                  "name": "Mock Date",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "12月17日"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "folco",
+                                  "name": "Mock Top Spacer",
+                                  "width": "fill_container",
+                                  "height": 1
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "HHklP",
+                                  "name": "Mock Add",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 9,
+                                  "fontWeight": "normal",
+                                  "content": "＋ 添加"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "AqEn1",
+                              "name": "Mock Hero",
+                              "width": "fill_container",
+                              "height": 82,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "fill": "$surface",
+                              "cornerRadius": 9,
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "QqegP",
+                                  "name": "Mock Hero Top",
+                                  "width": "fill_container",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "d5br0G",
+                                      "name": "Mock Hero Title",
+                                      "fill": "$fg",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 10,
+                                      "fontWeight": "600",
+                                      "content": "今天的签到，还有 4 个站点"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "O9yC4",
+                                      "name": "Mock Hero Spacer",
+                                      "width": "fill_container",
+                                      "height": 1
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "k3EKa",
+                                      "name": "Mock Sign Button",
+                                      "fill": "$action",
+                                      "cornerRadius": 5,
+                                      "padding": [
+                                        3,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Zxsc9",
+                                          "name": "Mock Sign Label",
+                                          "fill": "$action-fg",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 8,
+                                          "fontWeight": "600",
+                                          "content": "全部签到"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "U7HFmQ",
+                                  "name": "Mock Hero Sub",
+                                  "fill": "$dim",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 8,
+                                  "fontWeight": "normal",
+                                  "content": "自动签到已于 08:26 执行 · 明天 08:00–10:00 之间随机"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZInXw",
+                                  "name": "Mock Strip",
+                                  "width": "fill_container",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "tNbJA",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "WRvFq",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "jFVLp",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$danger",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "O0tMEl",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "O1XutW",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$success",
+                                      "cornerRadius": 2
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "VREMG",
+                                      "name": "Mock Segment",
+                                      "width": "fill_container",
+                                      "height": 5,
+                                      "fill": "$warning-bar",
+                                      "cornerRadius": 2
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dGoZj",
+                              "name": "Mock Cards",
+                              "width": "fill_container",
+                              "height": 118,
+                              "gap": 9,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "pOx73",
+                                  "name": "Mock Card H",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "KSmpZ",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "svt75",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "t3snj5",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "H"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "gzIUk",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Qf8nT",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "HappyCoding 公益站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "yMEv7",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "happycoding.xyz"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "eWbnf",
+                                      "name": "Mock Badge",
+                                      "fill": "$success-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "RTS63",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "check",
+                                          "fill": "$success"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "aBkMy",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$success",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "已签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Hn0wx",
+                                      "name": "Mock Reward",
+                                      "fill": "$success",
+                                      "fontFamily": "$font-mono",
+                                      "fontSize": 7,
+                                      "fontWeight": "600",
+                                      "content": "+$0.50"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Tgw0u",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "wH0D3",
+                                  "name": "Mock Card 工",
+                                  "width": "fill_container",
+                                  "height": 118,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "fill": "$surface",
+                                  "cornerRadius": 9,
+                                  "layout": "vertical",
+                                  "gap": 3,
+                                  "padding": 9,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "AuFbF",
+                                      "name": "Mock Card Top",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "d9hMDw",
+                                          "name": "Mock Mono",
+                                          "width": 22,
+                                          "height": 22,
+                                          "fill": "$surface-2",
+                                          "cornerRadius": 6,
+                                          "justifyContent": "center",
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "KKvxP",
+                                              "name": "Mock Mono Text",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 8,
+                                              "fontWeight": "600",
+                                              "content": "工"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "m1vLQ",
+                                          "name": "Mock Identity",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 1,
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "WZiGv",
+                                              "name": "Mock Name",
+                                              "fill": "$fg",
+                                              "fontFamily": "$font-sans",
+                                              "fontSize": 9,
+                                              "fontWeight": "600",
+                                              "content": "工艺站"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "v04t6o",
+                                              "name": "Mock Host",
+                                              "fill": "$dim",
+                                              "fontFamily": "$font-mono",
+                                              "fontSize": 7,
+                                              "fontWeight": "normal",
+                                              "content": "gy.linuxdo.si"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "P4czEl",
+                                      "name": "Mock Badge",
+                                      "fill": "$warning-soft",
+                                      "cornerRadius": 999,
+                                      "gap": 3,
+                                      "padding": [
+                                        2,
+                                        5
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "nfNtO",
+                                          "name": "Mock Badge Icon",
+                                          "width": 8,
+                                          "height": 8,
+                                          "library": "lucide",
+                                          "icon": "triangle-alert",
+                                          "fill": "$warning"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "WYfZW",
+                                          "name": "Mock Badge Text",
+                                          "fill": "$warning",
+                                          "fontFamily": "$font-sans",
+                                          "fontSize": 7,
+                                          "fontWeight": "600",
+                                          "content": "需网页签到"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "cYMtH",
+                                      "name": "Mock Card Foot",
+                                      "fill": "$dim",
+                                      "fontFamily": "$font-sans",
+                                      "fontSize": 7,
+                                      "fontWeight": "normal",
+                                      "content": "打开  ·  登录  ·  签到"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bewbP",
+                          "x": 400,
+                          "y": 0,
+                          "name": "Scroll Track",
+                          "width": 10,
+                          "height": 260,
+                          "fill": "$surface-3"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "w0kjdw",
+                          "x": 402,
+                          "y": 48,
+                          "name": "Scroll Thumb",
+                          "width": 5,
+                          "height": 108,
+                          "fill": "#f5f5f759",
+                          "cornerRadius": 999
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "BSMPu",
+                      "name": "States C",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "alignItems": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "AlBNU",
+                          "name": "State 默认",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "IvhL3",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "$surface-3",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "nxGCS",
+                                  "x": 7,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 5,
+                                  "height": 22,
+                                  "fill": "#1d1d1f59",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "R2sPW4",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "默认"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "K6VhiP",
+                          "name": "State 悬停",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Y3dQeK",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "$surface-3",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Bk7l8",
+                                  "x": 7,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 5,
+                                  "height": 22,
+                                  "fill": "#1d1d1f80",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "jc6QH",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "悬停"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "oDmR0",
+                          "name": "State 拖动",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "e0Xbn",
+                              "name": "State Track",
+                              "width": 18,
+                              "height": 34,
+                              "fill": "$surface-3",
+                              "cornerRadius": 999,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "ZM7U0",
+                                  "x": 7,
+                                  "y": 6,
+                                  "name": "State Thumb",
+                                  "width": 5,
+                                  "height": 22,
+                                  "fill": "#1d1d1f99",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "EgLQ0",
+                              "name": "State Label",
+                              "fill": "$dim",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 9,
+                              "fontWeight": "normal",
+                              "content": "拖动"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "d1Da9",
+                          "name": "States Spacer",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "h9yxE",
+                          "name": "State Hint",
+                          "fill": "$dim",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 9,
+                          "fontWeight": "normal",
+                          "content": "悬停加深"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "themes": {
