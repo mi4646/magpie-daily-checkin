@@ -13,8 +13,8 @@
 // the interface HTML, and every request must carry this service's Host.
 import { createServer, request } from "node:http"
 import { execFile, spawn } from "node:child_process"
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto"
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto"
+import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, isAbsolute, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -215,6 +215,31 @@ async function readLinksForAuto(options) {
   }
 }
 
+const BUILD_FILES = ["app/index.html", "app/app.js", "app/style.css", "app/icon.svg"]
+
+async function buildFingerprint() {
+  const hash = createHash("sha1")
+  const files = BUILD_FILES.slice()
+  for (const dir of ["app/lib"]) {
+    try {
+      for (const name of (await readdir(join(HERE, dir))).sort()) {
+        if (/\.m?js$/.test(name)) files.push(`${dir}/${name}`)
+      }
+    } catch {
+      /* directory may be absent in partial installs */
+    }
+  }
+  for (const rel of files) {
+    try {
+      const info = await stat(join(HERE, rel))
+      hash.update(`${rel}:${info.size}:${info.mtimeMs}\n`)
+    } catch {
+      /* ignore missing optional file */
+    }
+  }
+  return hash.digest("hex").slice(0, 16)
+}
+
 function openUrl(url) {
   const [command, args] =
     process.platform === "win32"
@@ -303,6 +328,7 @@ function staticEntry(pathname) {
 }
 
 export function createHandler({ token, options, port, checkin = null }) {
+  const boot = randomUUID()
   const origins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`])
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`])
   const manager =
@@ -353,7 +379,7 @@ export function createHandler({ token, options, port, checkin = null }) {
 
     try {
       if (url.pathname === "/api/health")
-        return json(res, 200, { ok: true, app: "magpie-daily-checkin" })
+        return json(res, 200, { ok: true, app: "magpie-daily-checkin", build: await buildFingerprint(), boot })
 
       if (url.pathname === "/api/links") {
         if (!tokenOK(req)) return text(res, 403, "令牌无效")

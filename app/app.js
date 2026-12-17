@@ -292,6 +292,40 @@ document.addEventListener("visibilitychange", () => {
   }
 })
 
+let pageBuild = ""
+
+async function readBuild() {
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" })
+    if (!response.ok) return ""
+    const data = await response.json()
+    if (typeof data?.build !== "string") return ""
+    return `${data.build}:${data.boot || ""}`
+  } catch {
+    return ""
+  }
+}
+
+async function checkBuild() {
+  if (document.visibilityState !== "visible") return
+  if (document.querySelector("dialog[open]") || isBusy() || session.editingId) return
+  const next = await readBuild()
+  if (!next) return
+  if (!pageBuild) {
+    pageBuild = next
+    return
+  }
+  if (next !== pageBuild) location.reload()
+}
+
+readBuild().then((build) => {
+  if (build) pageBuild = build
+})
+setInterval(checkBuild, 5000)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkBuild()
+})
+
 load()
   .then(() => startCheckin())
   .catch((error) => {

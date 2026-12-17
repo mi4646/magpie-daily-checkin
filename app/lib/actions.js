@@ -33,6 +33,10 @@ async function api(method, path, body) {
   })
   if (!response.ok) {
     const message = await response.text()
+    if (response.status === 403 && message.includes("令牌无效")) {
+      location.reload()
+      throw new Error("页面已更新，正在刷新…")
+    }
     throw new Error(message || `HTTP ${response.status}`)
   }
   return response.json()

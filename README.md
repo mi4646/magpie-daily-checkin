@@ -32,6 +32,7 @@ https://github.com/mi4646/magpie-daily-checkin
 - **Plugins installed from GitHub**: Magpie updates them automatically. About 30 seconds after startup and then every hour, it compares the latest commit on the repository with the installed version. When auto-update is on in the plugin's settings, a new commit is reinstalled and the plugin restarted automatically. You can also click **Check for updates** on the plugin page.
 - **Plugins loaded from a local folder**: files are read in place. After updating the files, turn the plugin off and on again in Magpie to reload it.
 - Updates only replace plugin code. `links.json`, `settings.json`, `checkin-state.json`, and `credentials.json` live in Magpie's config directory and are untouched.
+- After the plugin host restarts from an update or a plugin off/on toggle, an open Daily Check-in page detects the new build and refreshes itself; frontend-only file changes also refresh it on the next check.
 - GitHub API requests without a token are rate-limited per hour. If **Check for updates** says it is rate-limited, wait a while or add a GitHub token in Magpie's **Settings › Network and sharing**.
 - To publish a new version, change `version` in `package.json`, commit, and push to GitHub. Magpie still detects updates by repository commit; the version number is only for recognition on the plugin page.
 
