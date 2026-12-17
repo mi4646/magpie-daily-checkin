@@ -1,5 +1,11 @@
 # Daily Check-in (Magpie local plugin)
 
+[![GitHub stars](https://img.shields.io/github/stars/mi4646/magpie-daily-checkin?style=flat-square)](https://github.com/mi4646/magpie-daily-checkin/stargazers)
+[![GitHub last commit](https://img.shields.io/github/last-commit/mi4646/magpie-daily-checkin?style=flat-square)](https://github.com/mi4646/magpie-daily-checkin/commits/main)
+[![GitHub issues](https://img.shields.io/github/issues/mi4646/magpie-daily-checkin?style=flat-square)](https://github.com/mi4646/magpie-daily-checkin/issues)
+
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 Adds a **Daily Check-in** page to Magpie. For adapted sites it calls the real check-in API; for every other site it still opens the check-in page in the system default browser with one click.
 
 It **never reads account passwords or the API keys stored in Magpie's `providers.json`**. When API check-in needs a signed-in session, you click **Log in** and the plugin opens a dedicated browser window, captures the site's cookies / login token, and keeps them only on this machine.
