@@ -240,6 +240,7 @@ addDialog.addEventListener("click", (event) => {
   if (event.target === addDialog) addDialog.close()
 })
 addForm.addEventListener("submit", submitAdd)
+document.getElementById("add-save")?.addEventListener("click", submitAdd)
 
 const scheduleDialog = document.getElementById("schedule-dialog")
 const scheduleForm = document.getElementById("schedule-form")
@@ -249,6 +250,7 @@ if (scheduleClose) scheduleClose.addEventListener("click", closeScheduleDialog)
 if (scheduleCancel) scheduleCancel.addEventListener("click", closeScheduleDialog)
 if (scheduleForm) {
   scheduleForm.addEventListener("submit", saveSchedule)
+  document.getElementById("schedule-save")?.addEventListener("click", saveSchedule)
   scheduleForm.addEventListener("input", updateSchedulePreview)
   scheduleForm.addEventListener("change", updateSchedulePreview)
   for (const button of scheduleForm.querySelectorAll("[data-time-open]")) {
