@@ -379,6 +379,70 @@ test("sub2api adapter never claims twice on the same day", async () => {
   assert.equal(posts, 0)
 })
 
+test("sub2api adapter supports the redeem check-in API variant", async () => {
+  const probeCalls = []
+  const probeFetch = async (url) => {
+    probeCalls.push(url)
+    if (url.endsWith("/api/v1/settings/public")) {
+      return jsonResponse({
+        code: 0,
+        data: { site_name: "大肥鱼", turnstile_enabled: false, version: "0.2.19", registration_enabled: true },
+      })
+    }
+    if (url.endsWith("/api/v1/checkin")) return new Response("404 page not found", { status: 404 })
+    if (url.endsWith("/api/v1/redeem/checkin")) {
+      return jsonResponse({ code: "UNAUTHORIZED", message: "Authorization header is required" }, 401)
+    }
+    throw new Error(`unexpected ${url}`)
+  }
+  const probe = await sub2apiAdapter.probe(origin, { fetch: probeFetch })
+  assert.equal(probe.status, "supported")
+  assert.equal(probe.adapter, "sub2api")
+  assert.equal(probe.meta.checkinStyle, "redeem")
+  assert.equal(probeCalls.some((url) => url.endsWith("/api/v1/redeem/checkin")), true)
+
+  let posts = 0
+  const fetch = async (url, init = {}) => {
+    if (url.endsWith("/api/v1/redeem/checkin") && (init.method || "GET") === "GET") {
+      return jsonResponse({ code: 0, data: { checked_in_today: false } })
+    }
+    if (url.endsWith("/api/v1/redeem/checkin") && init.method === "POST") {
+      posts += 1
+      assert.equal(init.body, undefined)
+      return jsonResponse({
+        code: 0,
+        data: { reward_amount: 2.5, new_balance: 12.5, checked_in_at: "2026-12-18T08:00:00Z" },
+      })
+    }
+    throw new Error(`unexpected ${url} ${init.method || "GET"}`)
+  }
+  const credential = {
+    mode: "sub2api",
+    accessToken: "casa-token",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+    localStorage: {},
+  }
+  const result = await sub2apiAdapter.checkin(origin, credential, {
+    fetch,
+    now: () => fixedNow,
+    probe: { meta: { checkinStyle: "redeem" } },
+  })
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.result.reward, "$2.50")
+  assert.equal(posts, 1)
+
+  const done = await sub2apiAdapter.checkin(origin, credential, {
+    fetch: async (url, init = {}) => {
+      assert.equal(init.method || "GET", "GET")
+      return jsonResponse({ code: 0, data: { checked_in_today: true, reward_amount: 2.5 } })
+    },
+    now: () => fixedNow,
+    probe: { meta: { checkinStyle: "redeem" } },
+  })
+  assert.equal(done.result.state, "done")
+})
+
 test("sub2api adapter refreshes an expired access token before check-in", async () => {
   const calls = []
   const fetch = async (url, init = {}) => {
