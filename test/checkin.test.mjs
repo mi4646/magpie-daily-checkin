@@ -103,6 +103,64 @@ test("probe snapshot classifies New API, unsupported, unreachable, off and exclu
   assert.equal(fetch.calls.length, statusCalls)
   await manager.probeLinks(links, { ids: ["b"], force: true })
   assert.equal(fetch.calls.length, statusCalls + 1)
+  assert.equal(await manager.openUrlFor(links[0]), "https://a.test/")
+})
+
+test("syncManual upgrades a manual result after web check-in and openUrlFor uses the check-in page", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "checkin-sync-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let webCheckedIn = false
+  let posts = 0
+  const fetch = makeFetch(({ path, method }) => {
+    if (path === "/api/status") return statusOk({ turnstile_check: true })
+    if (path === "/api/user/checkin" && method === "GET") {
+      return jsonResponse({
+        success: true,
+        data: {
+          enabled: true,
+          stats: {
+            checked_in_today: webCheckedIn,
+            records: webCheckedIn ? [{ checkin_date: "2026-12-17", quota_awarded: 250000 }] : [],
+          },
+        },
+      })
+    }
+    if (path === "/api/user/checkin" && method === "POST") {
+      posts += 1
+      return jsonResponse({ success: false, message: "Turnstile token is empty" })
+    }
+    throw new Error("unexpected " + method + " " + path)
+  })
+  const manager = createCheckinManager({
+    dataDir: dir,
+    fetchImpl: fetch,
+    now: () => BEIJING_0805,
+    sleepImpl: async () => {},
+  })
+  const links = [link("a", "https://a.test/")]
+  await manager.writeCredentials("https://a.test", {
+    adapter: "new-api",
+    mode: "session",
+    accessToken: "tok",
+    accessExpiresAt: BEIJING_0805 + 3_600_000,
+    cookies: [],
+    savedAt: BEIJING_0805,
+  })
+  const run = await manager.runCheckin(links, ["a"])
+  assert.equal(run.results.a.state, "manual")
+  assert.equal(posts, 1)
+  assert.equal(await manager.openUrlFor(links[0]), "https://a.test/profile")
+
+  const stillManual = await manager.syncManual(links)
+  assert.equal(stillManual.results.a.state, "manual")
+  assert.equal(posts, 1)
+
+  webCheckedIn = true
+  const synced = await manager.syncManual(links)
+  assert.equal(synced.results.a.state, "done")
+  assert.equal(synced.results.a.reward, "$0.50")
+  assert.equal(posts, 1)
+  assert.equal((await loadCheckinState(dir)).results.a.state, "done")
 })
 
 test("manual run stores today's result and credential file is private and never returned", async (t) => {
@@ -364,6 +422,139 @@ test("login captures a browser session, saves the credential, and clears need_lo
   assert.equal(snapshot.results.a, undefined)
   assert.ok(snapshot.credentials.a)
   assert.equal(JSON.stringify(snapshot).includes("rotated-login"), false)
+})
+
+test("Turnstile browser automation upgrades manual results and syncs the browser session", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "checkin-browser-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let webDone = false
+  let automationCalls = 0
+  let seenCookies = null
+  let captured = 0
+  const fetch = makeFetch(({ path, method }) => {
+    if (path === "/api/status") return statusOk({ turnstile_check: true })
+    if (path === "/api/user/checkin" && method === "GET") {
+      return jsonResponse({
+        success: true,
+        data: {
+          enabled: true,
+          stats: {
+            checked_in_today: webDone,
+            records: webDone ? [{ checkin_date: "2026-12-17", quota_awarded: 250000 }] : [],
+          },
+        },
+      })
+    }
+    if (path === "/api/user/checkin" && method === "POST") {
+      return jsonResponse({ success: false, message: "Turnstile token is empty" })
+    }
+    if (path === "/api/user/auth/refresh" && method === "POST") {
+      return jsonResponse(
+        { success: true, data: { access_token: "fresh-token", access_expires_at: 1800000000 } },
+        200,
+        { "set-cookie": "new_api_refresh=rotated-browser; Path=/api/user/auth; HttpOnly; Secure" },
+      )
+    }
+    throw new Error("unexpected " + method + " " + path)
+  })
+  const manager = createCheckinManager({
+    dataDir: dir,
+    fetchImpl: fetch,
+    browserCheckin: async (opts) => {
+      automationCalls += 1
+      seenCookies = await opts.getCookies()
+      webDone = true
+      const status = await opts.checkStatus()
+      return { result: status, sawReady: true, clicked: true, reason: "" }
+    },
+    captureBrowserCookies: async () => {
+      captured += 1
+      return [{ name: "new_api_refresh", value: "browser-cookie", domain: "a.test", path: "/api/user/auth" }]
+    },
+    now: () => BEIJING_0805,
+    sleepImpl: async () => {},
+  })
+  const links = [link("a", "https://a.test/")]
+  assert.equal((await manager.snapshot(links)).turnstileAuto, false)
+  const settings = await manager.saveSettings(links, {
+    enabled: true,
+    mode: "fixed",
+    fixedTime: "08:00",
+    windowStart: "08:00",
+    windowEnd: "10:00",
+    turnstileAuto: true,
+  })
+  assert.equal(settings.turnstileAuto, true)
+  assert.equal(JSON.parse(await readFile(checkinPaths(dir).settings, "utf8")).turnstileAuto, true)
+  await manager.writeCredentials("https://a.test", {
+    adapter: "new-api",
+    mode: "session",
+    accessToken: "tok",
+    accessExpiresAt: BEIJING_0805 + 3_600_000,
+    cookies: [{ name: "new_api_refresh", value: "stored-cookie", domain: "a.test", path: "/api/user/auth" }],
+    savedAt: BEIJING_0805,
+  })
+
+  const run = await manager.runCheckin(links, ["a"])
+  assert.equal(automationCalls, 1)
+  assert.equal(seenCookies.some((cookie) => cookie.value === "stored-cookie"), true)
+  assert.equal(captured, 1)
+  assert.equal(run.results.a.state, "done")
+  assert.equal(run.results.a.reward, "$0.50")
+  assert.equal((await loadCheckinState(dir)).results.a.state, "done")
+  const credential = (await loadCredentials(dir)).credentials["https://a.test"]
+  assert.equal(credential.accessToken, "fresh-token")
+  assert.equal(
+    credential.cookies.find((cookie) => cookie.name === "new_api_refresh").value,
+    "rotated-browser",
+  )
+})
+
+test("Turnstile browser automation falls back to a manual result when no extension responds", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "checkin-browser-fallback-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let captureCalls = 0
+  const fetch = makeFetch(({ path, method }) => {
+    if (path === "/api/status") return statusOk({ turnstile_check: true })
+    if (path === "/api/user/checkin" && method === "GET") {
+      return jsonResponse({ success: true, data: { enabled: true, stats: { checked_in_today: false, records: [] } } })
+    }
+    if (path === "/api/user/checkin" && method === "POST") {
+      return jsonResponse({ success: false, message: "Turnstile token is empty" })
+    }
+    throw new Error("unexpected " + method + " " + path)
+  })
+  const manager = createCheckinManager({
+    dataDir: dir,
+    fetchImpl: fetch,
+    browserCheckin: async () => ({ result: null, sawReady: false, reason: "未检测到浏览器扩展响应" }),
+    captureBrowserCookies: async () => {
+      captureCalls += 1
+      return []
+    },
+    now: () => BEIJING_0805,
+    sleepImpl: async () => {},
+  })
+  const links = [link("a", "https://a.test/")]
+  await manager.saveSettings(links, {
+    enabled: true,
+    mode: "fixed",
+    fixedTime: "08:00",
+    windowStart: "08:00",
+    windowEnd: "10:00",
+    turnstileAuto: true,
+  })
+  await manager.writeCredentials("https://a.test", {
+    adapter: "new-api",
+    mode: "session",
+    accessToken: "tok",
+    accessExpiresAt: BEIJING_0805 + 3_600_000,
+    cookies: [],
+    savedAt: BEIJING_0805,
+  })
+  const run = await manager.runCheckin(links, ["a"])
+  assert.equal(run.results.a.state, "manual")
+  assert.equal(captureCalls, 0)
 })
 
 test("settings validation resets the plan and pruneLinks removes orphaned credentials and results", async (t) => {

@@ -52,7 +52,7 @@ The built-in adapter is **New API**. It reads `GET /api/status` for `checkin_ena
 
 - When New API is detected and check-in is enabled, the card shows today's status and a **Check in** button.
 - When the site has disabled check-in (`checkin_enabled=false`), the card shows **Check-in disabled**.
-- Sites protected by Cloudflare Turnstile still receive the normal POST; when rejected, the card shows **Web check-in needed** and you open the page to finish it manually.
+- Sites protected by Cloudflare Turnstile still receive the normal POST; when rejected, the card shows **Web check-in needed**. The card's **Open** button then goes straight to the site's check-in page (`/profile`); after you finish verification and check-in there, returning to the plugin page syncs the card to **Already checked in** with the reward.
 - **EMRank** is handled by its own Magpie plugin; this plugin does not duplicate it and marks that card **Handled by the EMRank plugin**.
 - Other site types such as Hiyo Free, Anyrouter, and 大肥鱼 are currently treated as plain web links. In **Edit** you can force a check-in mode or turn API check-in off.
 
@@ -61,14 +61,15 @@ The built-in adapter is **New API**. It reads `GET /api/status` for `checkin_ena
 All data lives under Magpie's config directory (by default `%USERPROFILE%\.config\magpie\daily-checkin\`):
 
 - `links.json` — links, groups, notes, and check-in mode.
-- `settings.json` — auto check-in switch and time settings.
+- `settings.json` — auto check-in switch, time settings, and the Turnstile web check-in switch.
 - `checkin-state.json` — today's results and the automatic run record (no multi-day history).
 - `credentials.json` — site session credentials captured after browser login, mode `0600`, used only on this machine and **never returned to the page**.
+- `extension/` — optional Chrome extension for automatic web check-in, copied from the package's `extension/` directory for **Load unpacked**.
 
 This follows the official page-plugin convention (code in the plugin package, data in Magpie's config directory), so **upgrading or replacing plugin code never touches your data**. When upgrading, replace only these code files and never delete the data files:
 
 ```
-package.json  index.mjs  service.mjs  lib/  page/  app/
+package.json  index.mjs  service.mjs  lib/  page/  app/  extension/
 ```
 
 ## Usage
@@ -81,6 +82,15 @@ package.json  index.mjs  service.mjs  lib/  page/  app/
 - **Auto check-in**: enabled by default, with one random time per Beijing day between `08:00` and `10:00` for the whole run; you can switch to a fixed time in the settings dialog. If the time is missed (computer or Magpie was off), unfinished sites for that day run on the next startup or when the page opens. Transient failures (network errors / 429 / 5xx) are retried up to two more times later that day; expired logins, Turnstile, and business failures are not retried automatically.
 - **Edit**: hover a card and click the pencil to edit inline. You can change the name, URL, group, note, and **Check-in mode** (Auto-detect / Check-in off / New API). If a credential is saved, **Clear login** is available in the editor.
 - **Add / enable & disable / reorder / delete / import from Magpie** behave as before. Disabled links do not take part in auto check-in or **Check in all**; deleting a link also clears that origin's credential and today's result.
+
+## Automatic Turnstile web check-in (optional)
+
+For sites with Cloudflare Turnstile enabled (where `POST /api/user/checkin` requires a one-time token generated in the browser), an optional real-browser extension automates the web click:
+
+1. Turn on **Turnstile automatic web check-in** in the **Auto check-in** settings dialog (off by default).
+2. Load the extension once: click **Log in** on any site to open the dedicated Chrome window, go to `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and pick the `daily-checkin/extension` folder (default `%USERPROFILE%\.config\magpie\daily-checkin\extension`). Keep that folder in place. Chrome may show a "Disable developer mode extensions" notice on startup; dismiss/ignore it.
+3. When API check-in reports **Web check-in needed**, the plugin opens the site's `/profile` in the dedicated Chrome profile; the extension writes the plugin's current session cookies for that site and clicks the site's own **Check in now** button, letting the official Turnstile widget run in a debugger-free real browser. The plugin polls the check-in status, closes the window once it sees success, updates the card to **Already checked in** with the reward, and refreshes the saved session.
+4. The extension only acts on pages whose URL hash has `dk-auto=1`; it fetches the current site session cookies from the plugin's loopback address and writes them only to that site, and it never sends data elsewhere. It does not click the Turnstile checkbox: if Cloudflare asks for interaction, the extension is missing, or the check-in button cannot be found, the window closes on timeout and falls back to the manual **Web check-in needed** flow.
 
 ## Service and security
 
@@ -106,7 +116,7 @@ node --test test/*.test.mjs
 
 - Auto check-in only runs while Magpie (the plugin host) is running. It does not run after Magpie is fully quit; it catches up on the next startup.
 - Not every site is adapted yet: currently only New API. Hiyo Free, Anyrouter, and similar sites need their own adapters; unadapted sites continue to open as plain pages.
-- Turnstile sites cannot complete verification inside the plugin; open the page and check in manually.
+- Turnstile sites have no reliable pure-API automation. The optional Chrome extension can run unattended when Turnstile auto-passes; if Cloudflare shows a checkbox, the extension is not loaded, or the site changes its button, you still need to click check-in manually once a day.
 - **Open all** only means the web page was opened, not that check-in succeeded. API check-in results only reflect what the site API returned, not any additional tasks inside the page.
 - The browser login window needs a graphical environment; desktopless Linux (no `DISPLAY`) cannot capture a login session.
 - Login sessions expire. When they do, the card shows **Login needed again**; click **Log in** to refresh it.

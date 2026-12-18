@@ -27,6 +27,7 @@ export const checkin = {
     windowEnd: "10:00",
   },
   description: { scheduleShort: "自动签到 08:00–10:00", heroEyebrow: "今天", heroSubline: "", nextRunText: "" },
+  turnstileAuto: false,
   probes: {},
   results: {},
   credentials: {},

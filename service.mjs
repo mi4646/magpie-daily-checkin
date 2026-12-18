@@ -431,6 +431,13 @@ export function createHandler({ token, options, port, checkin = null }) {
         return json(res, 200, result)
       }
 
+      if (url.pathname === "/api/checkin/sync") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const links = await readLinksForAuto(options)
+        return json(res, 200, await manager.syncManual(links))
+      }
+
       if (url.pathname === "/api/checkin/settings") {
         if (!tokenOK(req)) return text(res, 403, "令牌无效")
         if (req.method !== "POST") return text(res, 405, "method not allowed")
@@ -497,14 +504,15 @@ export function createHandler({ token, options, port, checkin = null }) {
         const opened = []
         const failed = []
         for (const link of selected) {
+          const target = await manager.openUrlFor(link)
           try {
-            await openUrl(link.url)
-            opened.push({ id: link.id, name: link.name, url: link.url })
+            await openUrl(target)
+            opened.push({ id: link.id, name: link.name, url: target })
           } catch (error) {
             failed.push({
               id: link.id,
               name: link.name,
-              url: link.url,
+              url: target,
               error: String(error?.message || error),
             })
           }

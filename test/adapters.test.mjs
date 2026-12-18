@@ -313,6 +313,40 @@ test("checkin maps Turnstile failures, already-checked POST errors, 429 and auth
   assert.equal(unauthorized.result.expired, true)
 })
 
+test("checkinStatus reads the daily status without posting", async () => {
+  let posts = 0
+  const credential = {
+    mode: "session",
+    accessToken: "tok",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+  }
+  const statusWith = (stats) =>
+    newApiAdapter.checkinStatus(origin, structuredClone(credential), {
+      now: () => fixedNow,
+      probe: { meta, turnstile: true },
+      fetch: async (url, init = {}) => {
+        if ((init.method || "GET") === "POST") {
+          posts += 1
+          throw new Error("status check must not post")
+        }
+        return jsonResponse({ success: true, data: { enabled: true, stats } })
+      },
+    })
+
+  const pending = await statusWith({ checked_in_today: false, records: [] })
+  assert.equal(pending.result.state, "pending")
+  assert.equal(posts, 0)
+
+  const done = await statusWith({
+    checked_in_today: true,
+    records: [{ checkin_date: "2026-12-17", quota_awarded: 250000 }],
+  })
+  assert.equal(done.result.state, "done")
+  assert.equal(done.result.reward, "$0.50")
+  assert.equal(posts, 0)
+})
+
 test("reward helpers format currency and find today's record", () => {
   assert.equal(formatNewApiReward(250000, meta), "$0.50")
   assert.equal(formatNewApiReward(500000, { ...meta, quotaDisplayType: "CNY" }), "¥7.30")

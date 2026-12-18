@@ -1,5 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import {
   buildBrowserArgs,
   defaultProfileDir,
@@ -8,6 +11,7 @@ import {
   findBrowserExecutables,
   parseDevToolsPort,
 } from "../lib/browser-login.mjs"
+import { ensureExtensionFolder } from "../lib/turnstile-browser.mjs"
 
 test("profile directory is dedicated and platform aware", () => {
   assert.equal(
@@ -62,6 +66,18 @@ test("browser helpers parse DevTools ports, commands and args", () => {
   })
   assert.ok(captureArgs.includes("--headless=new"))
   assert.ok(captureArgs.includes("--remote-debugging-port=0"))
+})
+
+test("ensureExtensionFolder copies the unpacked MV3 extension into the data directory", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "checkin-ext-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const target = ensureExtensionFolder(dir)
+  assert.equal(target, join(dir, "extension"))
+  const manifest = JSON.parse(await readFile(join(target, "manifest.json"), "utf8"))
+  assert.equal(manifest.manifest_version, 3)
+  assert.equal(manifest.permissions.includes("cookies"), true)
+  assert.match(await readFile(join(target, "content.js"), "utf8"), /dk-auto/)
+  assert.match(await readFile(join(target, "background.js"), "utf8"), /dk-start/)
 })
 
 test("browser discovery prefers a custom executable and skips absent files", async () => {

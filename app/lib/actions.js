@@ -367,6 +367,7 @@ const randomFields = document.getElementById("random-fields")
 const fixedFields = document.getElementById("fixed-fields")
 const nextRunTextEl = document.getElementById("next-run-text")
 const scheduleParticipantsEl = document.getElementById("schedule-participants")
+const scheduleTurnstile = document.getElementById("schedule-turnstile")
 const loginDialog = document.getElementById("login-dialog")
 const loginTitleEl = document.getElementById("login-title")
 const loginHostEl = document.getElementById("login-host")
@@ -388,6 +389,7 @@ function applyCheckinSnapshot(data) {
   if (!data) return
   checkin.loaded = true
   if (data.settings) checkin.settings = data.settings
+  if (typeof data.turnstileAuto === "boolean") checkin.turnstileAuto = data.turnstileAuto
   if (data.description) checkin.description = data.description
   checkin.probes = data.probes || {}
   checkin.results = data.results || {}
@@ -401,10 +403,38 @@ function hasCredential(link) {
   return Boolean(checkin.credentials[link.id])
 }
 
+let syncingManual = false
+
+async function syncManualCheckin() {
+  if (syncingManual || isBusy()) return
+  if (!Object.values(checkin.results || {}).some((item) => item?.state === "manual")) return
+  syncingManual = true
+  const before = { ...(checkin.results || {}) }
+  try {
+    const data = await api("POST", "/api/checkin/sync")
+    if (isBusy()) return
+    applyCheckinSnapshot(data)
+    if (!session.editingId && !checkin.login && !(scheduleDialog && scheduleDialog.open)) renderNow()
+    const synced = []
+    for (const [id, result] of Object.entries(checkin.results || {})) {
+      if (before[id]?.state !== "manual" || result?.state !== "done") continue
+      const link = state.links.find((item) => item.id === id)
+      const reward = result.reward ? ` +${String(result.reward).replace(/^\+/, "")}` : ""
+      synced.push(`${link?.name || "站点"}${reward}`)
+    }
+    if (synced.length) toast(`网页签到已同步：${synced.join("；")}`)
+  } catch {
+    /* keep the manual state; the next refresh retries */
+  } finally {
+    syncingManual = false
+  }
+}
+
 export async function loadCheckin() {
   const data = await api("GET", "/api/checkin")
   applyCheckinSnapshot(data)
   renderNow()
+  void syncManualCheckin()
   return data
 }
 
@@ -412,6 +442,7 @@ export async function refreshCheckin() {
   const data = await api("GET", "/api/checkin")
   applyCheckinSnapshot(data)
   if (!session.editingId && !checkin.login && !(scheduleDialog && scheduleDialog.open)) renderNow()
+  void syncManualCheckin()
   return data
 }
 
@@ -700,6 +731,7 @@ export function openScheduleDialog() {
   scheduleStart.value = settings.windowStart || "08:00"
   scheduleEnd.value = settings.windowEnd || "10:00"
   scheduleFixed.value = settings.fixedTime || "08:00"
+  if (scheduleTurnstile) scheduleTurnstile.checked = checkin.turnstileAuto === true
   setScheduleMode(settings.mode === "fixed" ? "fixed" : "random")
   if (nextRunTextEl) nextRunTextEl.textContent = checkin.description.nextRunText || ""
   const supported = state.links.filter(
@@ -722,6 +754,7 @@ export async function saveSchedule(event) {
   const fixedTime = scheduleFixed.value
   const windowStart = scheduleStart.value
   const windowEnd = scheduleEnd.value
+  const turnstileAuto = scheduleTurnstile?.checked === true
   if (!fixedTime || !windowStart || !windowEnd) {
     toast("请填写完整的时间", true)
     return
@@ -737,6 +770,7 @@ export async function saveSchedule(event) {
       fixedTime,
       windowStart,
       windowEnd,
+      turnstileAuto,
     })
     applyCheckinSnapshot(data)
     closeScheduleDialog()

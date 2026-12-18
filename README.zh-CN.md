@@ -52,7 +52,7 @@ https://github.com/mi4646/magpie-daily-checkin
 
 - 探测到 New API 且站点开启签到后，卡片会显示今日状态和 **签到** 按钮。
 - 站点关闭了签到功能（`checkin_enabled=false`）时，显示 **未开放签到**。
-- 开启了 Cloudflare Turnstile 的站点仍会正常发送 POST，被拒绝时显示 **需网页签到**，需要点开网页手动完成。
+- 开启了 Cloudflare Turnstile 的站点仍会正常发送 POST，被拒绝时显示 **需网页签到**；此时卡片上的 **打开** 会直接进入该站的签到页（`/profile`），你在网页完成验证和签到后，回到插件页面会自动同步为 **今日已签过** 并显示奖励。
 - **EMRank** 由其自身插件负责，本插件不重复适配，卡片显示 **由 EMRank 插件签到**。
 - Hiyo Free、Anyrouter、大肥鱼等其他站点类型目前只作为普通网页链接；可在 **编辑** 中手动指定签到方式或关闭接口签到。
 
@@ -61,14 +61,15 @@ https://github.com/mi4646/magpie-daily-checkin
 所有数据保存在 Magpie 配置目录下（默认 `%USERPROFILE%\.config\magpie\daily-checkin\`）：
 
 - `links.json`：链接、分组、备注和签到方式。
-- `settings.json`：自动签到的开关和时间设置。
+- `settings.json`：自动签到的开关、时间设置和 Turnstile 自动网页签到开关。
 - `checkin-state.json`：今日签到结果和自动执行记录（不保留多日历史）。
 - `credentials.json`：浏览器登录后抓到的站点会话凭据，权限 `0600`，只在本机使用，**永远不会返回给页面**。
+- `extension/`：可选的自动网页签到 Chrome 扩展，由插件从包内 `extension/` 同步而来，供 Chrome「加载已解压的扩展程序」使用。
 
 这遵循官方页面插件惯例（代码在插件包，数据在 Magpie 配置目录），因此**升级或替换插件代码不会碰数据**。升级时只替换以下代码文件，不要删除数据文件：
 
 ```
-package.json  index.mjs  service.mjs  lib/  page/  app/
+package.json  index.mjs  service.mjs  lib/  page/  app/  extension/
 ```
 
 ## 使用
@@ -81,6 +82,15 @@ package.json  index.mjs  service.mjs  lib/  page/  app/
 - **自动签到**：默认开启，默认按北京时间在每天 `08:00–10:00` 之间随机选一个时刻整轮执行；也可以在设置里切换为固定时间。如果错过设定的时间（电脑或 Magpie 没运行），下次启动或打开页面后会补跑当天未完成的站点。网络错误 / 429 / 5xx 属于临时失败，当天稍后最多自动重试 2 次；登录过期、Turnstile 和业务失败不会自动重试。
 - **编辑**：鼠标悬停卡片后点铅笔即可在卡片内编辑。可修改名称、网址、分组、备注和 **签到方式**（自动探测 / 关闭接口签到 / New API）；已保存登录凭据时可在编辑里点 **清除登录**。
 - **添加 / 启用与停用 / 拖拽排序 / 删除 / 从 Magpie 导入** 行为与之前一致。停用的条目不参与自动签到和 **全部签到**；删除链接时会同时清除对应站点的凭据和今日结果。
+
+## Turnstile 自动网页签到（可选）
+
+对开启了 Cloudflare Turnstile 的站点（POST `/api/user/checkin` 必须带网页生成的一次性 token），可选用真实浏览器扩展自动完成网页点击：
+
+1. 在 **自动签到** 设置面板打开 **Turnstile 自动网页签到**（默认关闭）。
+2. 一次性加载扩展：点任意站点的 **登录** 打开专用 Chrome 窗口，在地址栏打开 `chrome://extensions`，开启 **开发者模式**，点 **加载已解压的扩展程序**，选择 `daily-checkin/extension` 目录（默认 `%USERPROFILE%\.config\magpie\daily-checkin\extension`）。扩展目录不要删除或移动；Chrome 启动时可能提示「请停用以开发者模式运行的扩展程序」，忽略即可。
+3. 之后接口签到遇到「需网页签到」时，插件会在专用 Chrome profile 中打开站点 `/profile`；扩展把插件保存的当前会话 Cookie 写入该站点并自动点击站点的 **立即签到** 按钮，让站点自己的 Turnstile 控件在无调试器的真实浏览器里运行。插件轮询签到状态，成功后关闭窗口并把卡片更新为 **今日已签过** 和奖励，同时刷新保存的会话。
+4. 扩展只处理 URL hash 带 `dk-auto=1` 的页面；它在插件本地回环地址请求当前站点的会话 Cookie，只写入该站点，不向外部发送数据。它不会点击 Turnstile 的勾选框：如果 Cloudflare 要求交互验证、扩展未安装或找不到签到按钮，窗口会超时关闭并回退到 **需网页签到** 的手动流程。
 
 ## 服务与安全
 
@@ -106,7 +116,7 @@ node --test test/*.test.mjs
 
 - 自动签到只在 Magpie（插件宿主）运行时生效；完全退出 Magpie 后不会后台运行，下次启动会补跑。
 - 尚未适配所有站点：目前只有 New API。Hiyo Free、Anyrouter 等站点需要单独适配；未适配站点继续只作为普通网页打开。
-- Turnstile 站点无法在插件内完成验证，需要打开网页手动签到。
+- Turnstile 站点没有稳定的纯接口自动化；可选的 Chrome 扩展能在 Turnstile 自动通过时无人值守，但若 Cloudflare 弹出勾选框、扩展未加载或站点改版导致按钮找不到，仍需每天手动点一次签到。
 - **全部打开** 只表示网页已打开，不代表签到成功；接口签到结果也只反映站点接口的返回，不判断页面内的其他任务。
 - 浏览器登录窗口需要图形界面；无桌面环境（例如没有 `DISPLAY` 的 Linux）无法抓取登录会话。
 - 登录会话会过期，过期后卡片会显示 **需重新登录**，点击 **登录** 重新抓取即可。

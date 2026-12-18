@@ -364,6 +364,7 @@ dialog menu .primary { padding: 6px 13px; font-size: 12px; }
 .dialog-host { margin-top: 2px; font: 11px/1.35 var(--mono); color: var(--dim); }
 .dialog-close { width: 26px; height: 26px; background: var(--surface-2); border-radius: 6px; flex-shrink: 0; }
 .enable-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); }
+.enable-row + .enable-row { margin-top: 8px; }
 .enable-row label.switch { margin: 0; padding: 0; display: block; }
 .enable-text { display: grid; gap: 2px; }
 .row-title { font-size: 13px; font-weight: 600; }
