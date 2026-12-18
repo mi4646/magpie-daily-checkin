@@ -132,45 +132,86 @@
         </div>
         <div class="mode-fields" id="random-fields">
           <div class="time-row">
-            <label class="time-field">
+            <div class="time-field">
               <span>开始</span>
-              <span class="time-box">
+              <span class="time-box" data-field="window-start">
                 <input type="time" id="window-start" value="08:00" aria-label="开始时间" />
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+                <button type="button" class="time-open" data-time-open="window-start" aria-label="选择开始时间" aria-expanded="false">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+                </button>
               </span>
-            </label>
+            </div>
             <span class="time-arrow" aria-hidden="true">→</span>
-            <label class="time-field">
+            <div class="time-field">
               <span>结束</span>
-              <span class="time-box">
+              <span class="time-box" data-field="window-end">
                 <input type="time" id="window-end" value="10:00" aria-label="结束时间" />
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+                <button type="button" class="time-open" data-time-open="window-end" aria-label="选择结束时间" aria-expanded="false">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+                </button>
               </span>
-            </label>
-          </div>
-          <div class="helper-row">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h2.5l2 6H9M11 5h3M12.5 3.5 14 5l-1.5 1.5M2 11h2l1.5-4M11 11h3M12.5 9.5 14 11l-1.5 1.5" /></svg>
-            每天在设定时段内随机选一个时刻，整轮统一执行
+            </div>
           </div>
         </div>
         <div class="mode-fields" id="fixed-fields" hidden>
           <div class="time-row">
-            <label class="time-field">
+            <div class="time-field">
               <span>每天</span>
-              <span class="time-box">
+              <span class="time-box" data-field="fixed-time">
                 <input type="time" id="fixed-time" value="08:00" aria-label="固定时间" />
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+                <button type="button" class="time-open" data-time-open="fixed-time" aria-label="选择固定时间" aria-expanded="false">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+                </button>
               </span>
-            </label>
-          </div>
-          <div class="helper-row">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3M8 11v3M2 8h3M11 8h3" /></svg>
-            每天按时执行；当天错过会在启动或打开页面后补跑
+            </div>
           </div>
         </div>
-        <div class="next-run">
+        <div class="time-error" id="time-error" role="alert" hidden>
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 5v3.4M8 11.1v.2" /></svg>
+          <span id="time-error-text"></span>
+        </div>
+        <div class="time-picker" id="time-picker" hidden>
+          <div class="time-presets" role="group" aria-label="常用时间">
+            <button type="button" class="preset-chip" data-preset="07:00">07:00</button>
+            <button type="button" class="preset-chip" data-preset="07:30">07:30</button>
+            <button type="button" class="preset-chip" data-preset="08:00">08:00</button>
+            <button type="button" class="preset-chip" data-preset="09:00">09:00</button>
+          </div>
+          <div class="time-steppers">
+            <div class="stepper">
+              <span class="stepper-label">时</span>
+              <div class="stepper-box">
+                <button type="button" class="step-btn" data-step="-60" aria-label="小时减一">−</button>
+                <b id="picker-hour">08</b>
+                <button type="button" class="step-btn" data-step="60" aria-label="小时加一">+</button>
+              </div>
+            </div>
+            <div class="stepper">
+              <span class="stepper-label">分</span>
+              <div class="stepper-box">
+                <button type="button" class="step-btn" data-step="-5" aria-label="分钟减五">−</button>
+                <b id="picker-minute">00</b>
+                <button type="button" class="step-btn" data-step="5" aria-label="分钟加五">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="time-picker-foot">
+            <span>也可直接键入时间</span>
+            <button type="button" class="primary picker-done" id="picker-done">完成</button>
+          </div>
+        </div>
+        <div class="next-run" id="next-run">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.2" width="12" height="10.8" rx="2" /><path d="M2 6.4h12M5 2v2.6M11 2v2.6" /></svg>
           <span id="next-run-text"></span>
+        </div>
+        <div class="status-bar" id="schedule-feedback" role="status" aria-live="polite" hidden>
+          <svg class="sb-ok" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="m5.4 8.3 1.7 1.7 3.5-3.7" /></svg>
+          <svg class="sb-err" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 5v3.4M8 11.1v.2" /></svg>
+          <span id="schedule-feedback-text"></span>
+        </div>
+        <div class="next-run schedule-note" id="schedule-note" hidden>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.6" /></svg>
+          <span id="schedule-note-text"></span>
         </div>
         <div class="info-rows">
           <div class="info-row"><span>临时失败重试</span><span>网络 / 429 / 5xx · 当天最多 2 次</span></div>

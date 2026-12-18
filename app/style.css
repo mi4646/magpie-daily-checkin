@@ -382,11 +382,48 @@ dialog menu .primary { padding: 6px 13px; font-size: 12px; }
 .time-box input::-webkit-calendar-picker-indicator { display: none; }
 .time-box svg { color: var(--dim); flex-shrink: 0; }
 .time-box:focus-within { outline: 2px solid var(--action); outline-offset: 1px; border-color: transparent; }
+.time-box.open { border-color: var(--accent, var(--action)); box-shadow: 0 0 0 1px var(--accent, var(--action)); }
+.time-box.invalid { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.time-box:has(input:disabled) { opacity: 0.55; }
+.time-open { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-right: -4px; padding: 0; border: 0; border-radius: 5px; background: transparent; flex-shrink: 0; }
+.time-open svg { color: inherit; }
+.time-open:hover { background: var(--surface-2); color: var(--fg); }
+.time-open:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.time-open[aria-expanded="true"] { color: var(--accent, var(--action)); background: var(--surface-2); }
 .time-arrow { width: 16px; height: 40px; display: grid; place-items: center; color: var(--dim); font-size: 14px; }
 .helper-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; color: var(--dim); line-height: 1.4; }
 .helper-row svg { flex-shrink: 0; }
+.time-error { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; color: var(--danger); }
+.time-error svg { flex-shrink: 0; }
+.time-picker { display: grid; gap: 10px; margin-top: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.time-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.preset-chip { height: 28px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--fg); font: 11px/1 var(--mono); font-weight: 500; }
+.preset-chip:hover { background: var(--surface-3); }
+.preset-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.preset-chip.active { border-color: var(--accent, var(--action)); background: color-mix(in srgb, var(--accent, var(--action)) 16%, var(--surface)); font-weight: 600; }
+.time-steppers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stepper { display: grid; gap: 4px; }
+.stepper-label { font: 10px/1 var(--mono); color: var(--dim); }
+.stepper-box { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 6px; border-radius: 8px; background: var(--surface-2); }
+.stepper-box b { font: 18px/1 var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.step-btn { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font-size: 14px; line-height: 1; }
+.step-btn:hover { background: var(--surface-3); }
+.step-btn:active { transform: scale(0.94); }
+.step-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.time-picker-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--dim); }
+.picker-done { padding: 5px 11px; font-size: 11px; }
 .next-run { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 11px; border-radius: 8px; background: var(--surface-2); font-size: 12px; }
 .next-run svg { color: var(--dim); flex-shrink: 0; }
+.status-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 11px; border-radius: 8px; font-size: 12px; font-weight: 500; line-height: 1.4; }
+.status-bar svg { flex-shrink: 0; }
+.status-bar.success { background: var(--success-soft); color: var(--success); }
+.status-bar.danger { background: var(--danger-soft); color: var(--danger); }
+.status-bar.success .sb-err, .status-bar.danger .sb-ok { display: none; }
+.schedule-note { margin-top: 8px; background: var(--warning-soft); color: var(--warning); }
+.schedule-note svg { color: var(--warning); }
+.schedule-dialog input:disabled, .schedule-dialog button:disabled { cursor: not-allowed; }
+.schedule-dialog .segment:disabled, .schedule-dialog .preset-chip:disabled, .schedule-dialog .step-btn:disabled, .schedule-dialog .time-open:disabled { opacity: 0.55; }
+.outline-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .info-rows { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
 .info-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
 .info-row span:last-child { font-size: 11px; color: var(--dim); text-align: right; }

@@ -33,6 +33,10 @@ import {
   setScheduleMode,
   saveSchedule,
   updateSchedulePreview,
+  openTimePicker,
+  toggleTimePicker,
+  closeTimePicker,
+  handlePickerClick,
 } from "./lib/actions.js"
 
 const params = new URLSearchParams(location.search)
@@ -247,13 +251,33 @@ if (scheduleForm) {
   scheduleForm.addEventListener("submit", saveSchedule)
   scheduleForm.addEventListener("input", updateSchedulePreview)
   scheduleForm.addEventListener("change", updateSchedulePreview)
+  for (const button of scheduleForm.querySelectorAll("[data-time-open]")) {
+    button.addEventListener("click", () => toggleTimePicker(button.dataset.timeOpen))
+  }
+  for (const input of scheduleForm.querySelectorAll(".time-box input[type='time']")) {
+    input.addEventListener("click", () => openTimePicker(input.id))
+  }
 }
+const timePicker = document.getElementById("time-picker")
+const pickerDone = document.getElementById("picker-done")
+if (timePicker) timePicker.addEventListener("click", handlePickerClick)
+if (pickerDone) pickerDone.addEventListener("click", closeTimePicker)
 if (scheduleDialog) {
   for (const button of scheduleDialog.querySelectorAll("[data-mode]")) {
     button.addEventListener("click", () => setScheduleMode(button.dataset.mode))
   }
   scheduleDialog.addEventListener("click", (event) => {
     if (event.target === scheduleDialog) closeScheduleDialog()
+  })
+  scheduleDialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !timePicker || timePicker.hidden) return
+    event.preventDefault()
+    event.stopPropagation()
+    closeTimePicker()
+  }, true)
+  scheduleDialog.addEventListener("cancel", (event) => {
+    event.preventDefault()
+    closeScheduleDialog()
   })
 }
 

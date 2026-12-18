@@ -15,6 +15,13 @@ import {
   DEFAULT_GROUP,
 } from "./store.js"
 import { toast, toastWithUndo, renderImport } from "./view.js"
+import {
+  beijingClock,
+  scheduleDraftPreview,
+  shiftTime,
+  timeToMinutes,
+  validateScheduleDraft,
+} from "./schedule-draft.js"
 
 export function isBusy() {
   return session.running || checkin.running || Boolean(checkin.login)
@@ -365,7 +372,23 @@ const scheduleEnd = document.getElementById("window-end")
 const scheduleFixed = document.getElementById("fixed-time")
 const randomFields = document.getElementById("random-fields")
 const fixedFields = document.getElementById("fixed-fields")
+const nextRunEl = document.getElementById("next-run")
 const nextRunTextEl = document.getElementById("next-run-text")
+const scheduleNoteEl = document.getElementById("schedule-note")
+const scheduleNoteTextEl = document.getElementById("schedule-note-text")
+const scheduleFeedbackEl = document.getElementById("schedule-feedback")
+const scheduleFeedbackTextEl = document.getElementById("schedule-feedback-text")
+const timeErrorEl = document.getElementById("time-error")
+const timeErrorTextEl = document.getElementById("time-error-text")
+const timePickerEl = document.getElementById("time-picker")
+const pickerHourEl = document.getElementById("picker-hour")
+const pickerMinuteEl = document.getElementById("picker-minute")
+const pickerChips = [...document.querySelectorAll("#time-picker [data-preset]")]
+const scheduleTimeBoxes = [...document.querySelectorAll("#schedule-dialog .time-box")]
+const scheduleOpenButtons = [...document.querySelectorAll("[data-time-open]")]
+const scheduleCloseBtn = document.getElementById("schedule-close")
+const scheduleCancelBtn = document.getElementById("schedule-cancel")
+const scheduleSaveBtn = document.getElementById("schedule-save")
 const scheduleParticipantsEl = document.getElementById("schedule-participants")
 const scheduleTurnstile = document.getElementById("schedule-turnstile")
 const loginDialog = document.getElementById("login-dialog")
@@ -376,6 +399,8 @@ const loginTimerEl = document.getElementById("login-timer")
 const loginConfirmBtn = document.getElementById("login-confirm")
 
 let scheduleDialogMode = "random"
+let scheduleSaveState = "idle"
+let pickerFieldId = "fixed-time"
 
 function hostOf(url) {
   try {
@@ -700,17 +725,130 @@ export async function clearCredential(link) {
   }
 }
 
-export function updateSchedulePreview() {
+function scheduleDraft() {
+  return {
+    enabled: scheduleEnabled.checked,
+    mode: scheduleDialogMode,
+    fixedTime: scheduleFixed.value,
+    windowStart: scheduleStart.value,
+    windowEnd: scheduleEnd.value,
+  }
+}
+
+function autoRanToday() {
+  return Boolean(checkin.auto?.day && checkin.today?.date && checkin.auto.day === checkin.today.date)
+}
+
+function syncScheduleNote() {
+  if (!scheduleNoteEl) return
+  const show = scheduleEnabled.checked && autoRanToday()
+  scheduleNoteEl.hidden = !show
+  if (!show) return
+  const at = beijingClock(checkin.auto.finishedAt || checkin.auto.startedAt)
+  scheduleNoteTextEl.textContent = `今天 ${at} 已自动执行 · 新时间明天生效`
+}
+
+function showNextRun() {
+  if (nextRunEl) nextRunEl.hidden = false
+  if (scheduleFeedbackEl) scheduleFeedbackEl.hidden = true
+}
+
+function showScheduleFeedback(tone, message) {
+  if (!scheduleFeedbackEl) return
+  if (nextRunEl) nextRunEl.hidden = true
+  scheduleFeedbackEl.hidden = false
+  scheduleFeedbackEl.className = `status-bar ${tone}`
+  scheduleFeedbackTextEl.textContent = message
+}
+
+function clearScheduleSaveState() {
+  if (scheduleSaveState === "saving") return
+  if (scheduleSaveState !== "idle") {
+    scheduleSaveState = "idle"
+    if (scheduleSaveBtn) scheduleSaveBtn.textContent = "保存"
+  }
+  showNextRun()
+}
+
+function setScheduleLocked(locked) {
+  if (!scheduleForm) return
+  for (const control of scheduleForm.querySelectorAll(
+    ".enable-row input, .segment, .time-box input, .time-open, .preset-chip, .step-btn, #picker-done, #schedule-cancel, #schedule-close",
+  )) {
+    control.disabled = locked
+  }
+  if (scheduleSaveBtn) scheduleSaveBtn.disabled = locked
+}
+
+function syncPicker() {
+  const input = document.getElementById(pickerFieldId)
+  const minutes = timeToMinutes(input?.value) ?? 0
+  if (pickerHourEl) pickerHourEl.textContent = String(Math.floor(minutes / 60)).padStart(2, "0")
+  if (pickerMinuteEl) pickerMinuteEl.textContent = String(minutes % 60).padStart(2, "0")
+  for (const chip of pickerChips) chip.classList.toggle("active", chip.dataset.preset === input?.value)
+}
+
+export function openTimePicker(fieldId) {
+  if (!timePickerEl || scheduleSaveState === "saving") return
+  pickerFieldId = fieldId
+  clearScheduleSaveState()
+  timePickerEl.hidden = false
+  for (const box of scheduleTimeBoxes) box.classList.toggle("open", box.dataset.field === fieldId)
+  for (const button of scheduleOpenButtons) {
+    button.setAttribute("aria-expanded", button.dataset.timeOpen === fieldId ? "true" : "false")
+  }
+  updateSchedulePreview()
+}
+
+export function closeTimePicker() {
+  if (!timePickerEl) return
+  timePickerEl.hidden = true
+  for (const box of scheduleTimeBoxes) box.classList.remove("open")
+  for (const button of scheduleOpenButtons) button.setAttribute("aria-expanded", "false")
+}
+
+export function toggleTimePicker(fieldId) {
+  if (scheduleSaveState === "saving") return
+  if (!timePickerEl?.hidden && pickerFieldId === fieldId) closeTimePicker()
+  else openTimePicker(fieldId)
+}
+
+export function handlePickerClick(event) {
+  const control = event.target.closest("[data-preset],[data-step]")
+  if (!control || scheduleSaveState === "saving") return
+  const input = document.getElementById(pickerFieldId)
+  if (!input) return
+  if (control.dataset.preset) input.value = control.dataset.preset
+  else input.value = shiftTime(input.value, Number(control.dataset.step))
+  clearScheduleSaveState()
+  updateSchedulePreview()
+}
+
+export function updateSchedulePreview(event) {
   if (!nextRunTextEl) return
-  if (!scheduleEnabled.checked) {
-    nextRunTextEl.textContent = "自动签到已关闭"
-    return
+  if (event?.target) clearScheduleSaveState()
+  const draft = scheduleDraft()
+  const error = validateScheduleDraft(draft)
+  for (const box of scheduleTimeBoxes) {
+    box.classList.toggle("invalid", Boolean(error && box.dataset.field === error.field))
   }
-  if (scheduleDialogMode === "fixed") {
-    nextRunTextEl.textContent = `保存后生效 · 每天 ${scheduleFixed.value || "08:00"}`
-  } else {
-    nextRunTextEl.textContent = `保存后生效 · ${scheduleStart.value || "08:00"}–${scheduleEnd.value || "10:00"} 之间随机`
+  if (timeErrorEl) {
+    timeErrorEl.hidden = !error
+    if (error) timeErrorTextEl.textContent = error.message
   }
+  if (scheduleSaveState === "idle" || scheduleSaveState === "error") {
+    if (scheduleSaveBtn) scheduleSaveBtn.disabled = Boolean(error)
+  }
+  if (scheduleSaveState !== "saved" && scheduleSaveState !== "error") {
+    if (nextRunEl) nextRunEl.hidden = Boolean(error)
+    nextRunTextEl.textContent = scheduleDraftPreview(draft, {
+      nowMs: Date.now(),
+      auto: checkin.auto,
+      todayDate: checkin.today?.date || "",
+    })
+    syncScheduleNote()
+  }
+  syncPicker()
 }
 
 export function setScheduleMode(mode) {
@@ -722,18 +860,24 @@ export function setScheduleMode(mode) {
   }
   if (randomFields) randomFields.hidden = scheduleDialogMode !== "random"
   if (fixedFields) fixedFields.hidden = scheduleDialogMode !== "fixed"
+  closeTimePicker()
+  clearScheduleSaveState()
   updateSchedulePreview()
 }
 
 export function openScheduleDialog() {
   const settings = checkin.settings
+  scheduleSaveState = "idle"
   scheduleEnabled.checked = settings.enabled !== false
   scheduleStart.value = settings.windowStart || "08:00"
   scheduleEnd.value = settings.windowEnd || "10:00"
   scheduleFixed.value = settings.fixedTime || "08:00"
   if (scheduleTurnstile) scheduleTurnstile.checked = checkin.turnstileAuto === true
+  if (scheduleSaveBtn) scheduleSaveBtn.textContent = "保存"
+  if (scheduleCancelBtn) scheduleCancelBtn.disabled = false
+  if (scheduleCloseBtn) scheduleCloseBtn.disabled = false
+  showNextRun()
   setScheduleMode(settings.mode === "fixed" ? "fixed" : "random")
-  if (nextRunTextEl) nextRunTextEl.textContent = checkin.description.nextRunText || ""
   const supported = state.links.filter(
     (link) => link.enabled && checkin.probes[link.id]?.status === "supported",
   ).length
@@ -744,39 +888,67 @@ export function openScheduleDialog() {
 }
 
 export function closeScheduleDialog() {
+  if (scheduleSaveState === "saving") return
+  closeTimePicker()
   if (scheduleDialog?.open) scheduleDialog.close()
+}
+
+function scheduleSavedMessage(data) {
+  const next = data?.description?.nextRunText || ""
+  return next && next !== "自动签到已关闭" ? `已保存 · 下次执行 ${next}` : "已保存 · 自动签到已关闭"
 }
 
 export async function saveSchedule(event) {
   event?.preventDefault?.()
-  const enabled = scheduleEnabled.checked
-  const mode = scheduleDialogMode
-  const fixedTime = scheduleFixed.value
-  const windowStart = scheduleStart.value
-  const windowEnd = scheduleEnd.value
+  if (scheduleSaveState === "saved") {
+    closeScheduleDialog()
+    return
+  }
+  if (scheduleSaveState === "saving") return
+  const draft = scheduleDraft()
+  const error = validateScheduleDraft(draft)
+  if (error) {
+    clearScheduleSaveState()
+    updateSchedulePreview()
+    return
+  }
   const turnstileAuto = scheduleTurnstile?.checked === true
-  if (!fixedTime || !windowStart || !windowEnd) {
-    toast("请填写完整的时间", true)
-    return
+  scheduleSaveState = "saving"
+  closeTimePicker()
+  showNextRun()
+  nextRunTextEl.textContent = "正在保存设置…"
+  syncScheduleNote()
+  if (scheduleSaveBtn) {
+    scheduleSaveBtn.disabled = true
+    scheduleSaveBtn.innerHTML = '<i class="spin"></i>保存中…'
   }
-  if (mode === "random" && windowStart >= windowEnd) {
-    toast("随机时段的结束时间必须晚于开始时间", true)
-    return
-  }
+  setScheduleLocked(true)
   try {
     const data = await api("POST", "/api/checkin/settings", {
-      enabled,
-      mode,
-      fixedTime,
-      windowStart,
-      windowEnd,
+      enabled: draft.enabled,
+      mode: draft.mode,
+      fixedTime: draft.fixedTime,
+      windowStart: draft.windowStart,
+      windowEnd: draft.windowEnd,
       turnstileAuto,
     })
     applyCheckinSnapshot(data)
-    closeScheduleDialog()
     renderNow()
-    toast("自动签到已保存")
+    scheduleSaveState = "saved"
+    setScheduleLocked(false)
+    syncScheduleNote()
+    showScheduleFeedback("success", scheduleSavedMessage(data))
+    if (scheduleSaveBtn) {
+      scheduleSaveBtn.textContent = "完成"
+      scheduleSaveBtn.disabled = false
+    }
   } catch (error) {
-    toast(`保存失败：${error.message}`, true)
+    scheduleSaveState = "error"
+    setScheduleLocked(false)
+    if (scheduleSaveBtn) {
+      scheduleSaveBtn.textContent = "重试"
+      scheduleSaveBtn.disabled = false
+    }
+    showScheduleFeedback("danger", `保存失败：${error.message}`)
   }
 }
