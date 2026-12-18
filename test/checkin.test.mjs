@@ -558,6 +558,67 @@ test("Turnstile browser automation falls back to a manual result when no extensi
   assert.equal(run.results.a.state, "manual")
 })
 
+test("Turnstile browser automation keeps a rotated session when no button appears", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "checkin-browser-timeout-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const fetch = makeFetch(({ path, method }) => {
+    if (path === "/api/status") return statusOk({ turnstile_check: true })
+    if (path === "/api/user/checkin" && method === "GET") {
+      return jsonResponse({ success: true, data: { enabled: true, stats: { checked_in_today: false, records: [] } } })
+    }
+    if (path === "/api/user/checkin" && method === "POST") {
+      return jsonResponse({ success: false, message: "Turnstile token is empty" })
+    }
+    if (path === "/api/user/auth/refresh" && method === "POST") {
+      return jsonResponse(
+        { success: true, data: { access_token: "fresh-timeout-token", access_expires_at: 1800000000 } },
+        200,
+        { "set-cookie": "new_api_refresh=rerotated-browser; Path=/api/user/auth; HttpOnly; Secure" },
+      )
+    }
+    throw new Error("unexpected " + method + " " + path)
+  })
+  const manager = createCheckinManager({
+    dataDir: dir,
+    fetchImpl: fetch,
+    browserCheckin: async () => ({
+      result: null,
+      sawReady: true,
+      reason: "等待页面签到按钮超时",
+      cookies: [{ name: "new_api_refresh", value: "browser-rotated", domain: "a.test", path: "/api/user/auth" }],
+    }),
+    now: () => BEIJING_0805,
+    sleepImpl: async () => {},
+  })
+  const links = [link("a", "https://a.test/")]
+  await manager.saveSettings(links, {
+    enabled: true,
+    mode: "fixed",
+    fixedTime: "08:00",
+    windowStart: "08:00",
+    windowEnd: "10:00",
+    turnstileAuto: true,
+  })
+  await manager.writeCredentials("https://a.test", {
+    adapter: "new-api",
+    mode: "session",
+    accessToken: "tok",
+    accessExpiresAt: BEIJING_0805 + 3_600_000,
+    cookies: [{ name: "new_api_refresh", value: "stored-cookie", domain: "a.test", path: "/api/user/auth" }],
+    savedAt: BEIJING_0805,
+  })
+  const run = await manager.runCheckin(links, ["a"])
+  assert.equal(run.results.a.state, "manual")
+  const refreshCall = fetch.calls.find((call) => call.path === "/api/user/auth/refresh")
+  assert.match(refreshCall.headers.Cookie, /new_api_refresh=browser-rotated/)
+  const credential = (await loadCredentials(dir)).credentials["https://a.test"]
+  assert.equal(credential.accessToken, "fresh-timeout-token")
+  assert.equal(
+    credential.cookies.find((cookie) => cookie.name === "new_api_refresh").value,
+    "rerotated-browser",
+  )
+})
+
 test("settings validation resets the plan and pruneLinks removes orphaned credentials and results", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "checkin-settings-"))
   t.after(() => rm(dir, { recursive: true, force: true }))

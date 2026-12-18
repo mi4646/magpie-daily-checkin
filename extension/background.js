@@ -1,5 +1,5 @@
 const CALLBACK_RE = /^http:\/\/127\.0\.0\.1:\d+\/[a-f0-9]{32}$/
-const EVENTS = new Set(["ready", "clicked", "already", "not-found", "session-failed"])
+const EVENTS = new Set(["cookies", "ready", "clicked", "already", "not-found", "session-failed"])
 
 function tabOrigin(sender) {
   try {
@@ -92,11 +92,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const event = String(message.event || "")
     if (!EVENTS.has(event)) return
     const origin = tabOrigin(sender)
-    const needsCookies = event === "clicked" || event === "already"
-    ;(needsCookies ? collectCookies(origin) : Promise.resolve(null))
+    collectCookies(origin)
       .then((cookies) => {
-        const payload = { origin }
-        if (cookies) payload.cookies = cookies
+        const payload = { origin, cookies }
         return fetch(`${callback}/${event}`, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=UTF-8" },

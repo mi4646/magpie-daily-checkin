@@ -36,8 +36,17 @@
   report("ready")
   const clickLabels = new Set(["立即签到", "Check in now"])
   const doneLabels = new Set(["已签到", "Checked in"])
-  const deadline = Date.now() + 20000
+  const signInPath = /\/(sign-in|login|signin)\b/i
+  const deadline = Date.now() + 30000
   let finished = false
+  // The page rotates the refresh token as soon as its app boots, which
+  // invalidates the copy the plugin injected. Report the jar periodically so
+  // the rotated cookie reaches the plugin even when no button is found.
+  let cookieTicks = 0
+  const cookieTimer = setInterval(() => {
+    report("cookies")
+    if (++cookieTicks >= 10) clearInterval(cookieTimer)
+  }, 3000)
   const normalize = (text) => String(text || "").replace(/\s+/g, " ").trim()
   const findButton = () => {
     for (const button of document.querySelectorAll("button")) {
@@ -52,6 +61,7 @@
     const found = findButton()
     if (found) {
       finished = true
+      clearInterval(cookieTimer)
       if (doneLabels.has(found.label) || found.button.disabled) {
         report("already")
         return
@@ -65,8 +75,15 @@
       report("clicked")
       return
     }
+    if (signInPath.test(location.pathname)) {
+      finished = true
+      clearInterval(cookieTimer)
+      report("session-failed")
+      return
+    }
     if (Date.now() > deadline) {
       finished = true
+      clearInterval(cookieTimer)
       report("not-found")
       return
     }
