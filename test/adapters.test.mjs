@@ -217,6 +217,50 @@ test("cookie session sites verify and check in with the user id header", async (
   }
 })
 
+test("request solves an Alibaba ESA challenge and reuses the cookie jar", async () => {
+  const originChallenge = "https://esa-challenge.test"
+  const calls = []
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, headers: init.headers || {} })
+    if (calls.length === 1) {
+      return new Response(
+        "<html><script>var arg1='abc';document.cookie='waf_token=solved; path=/';</script></html>",
+        {
+          status: 200,
+          headers: {
+            "content-type": "text/html",
+            "set-cookie": "acw_tc=gateway-cookie; Path=/; HttpOnly",
+          },
+        },
+      )
+    }
+    return jsonResponse({
+      success: true,
+      data: { checkin_enabled: true, turnstile_check: false, system_name: "Any Router" },
+    })
+  }
+  const probe = await newApiAdapter.probe(originChallenge, { fetch })
+  assert.equal(probe.status, "supported")
+  assert.equal(probe.turnstile, false)
+  assert.equal(calls.length, 2)
+  assert.match(calls[1].headers.Cookie, /waf_token=solved/)
+  assert.match(calls[1].headers.Cookie, /acw_tc=gateway-cookie/)
+  assert.match(calls[1].headers["User-Agent"], /Chrome/)
+
+  const reuseCalls = []
+  const reuseFetch = async (url, init = {}) => {
+    reuseCalls.push({ url, headers: init.headers || {} })
+    return jsonResponse({
+      success: true,
+      data: { checkin_enabled: true, turnstile_check: false },
+    })
+  }
+  const secondProbe = await newApiAdapter.probe(originChallenge, { fetch: reuseFetch })
+  assert.equal(secondProbe.status, "supported")
+  assert.match(reuseCalls[0].headers.Cookie, /waf_token=solved/)
+  assert.match(reuseCalls[0].headers.Cookie, /acw_tc=gateway-cookie/)
+})
+
 test("sub2api adapter probes, verifies localStorage tokens, and claims check-in", async () => {
   const probeCalls = []
   const probeFetch = async (url) => {
