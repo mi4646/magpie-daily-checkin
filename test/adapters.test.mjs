@@ -145,6 +145,77 @@ test("verify rejects an expired refresh session and falls back to legacy localSt
   assert.equal(legacy.credential.accessToken, "legacy-token-123456")
 })
 
+test("verify reads legacy user JSON from localStorage and keeps the user id header", async () => {
+  const legacy = await newApiAdapter.verify(
+    origin,
+    {
+      cookies: [],
+      localStorage: {
+        user: JSON.stringify({ id: 42, username: "tester", token: "legacy-user-json-token" }),
+      },
+    },
+    {
+      fetch: async (url, init) => {
+        assert.match(url, /\/api\/user\/self$/)
+        assert.equal(init.headers.Authorization, "Bearer legacy-user-json-token")
+        assert.equal(init.headers["New-Api-User"], "42")
+        return jsonResponse({ success: true, data: { id: 42 } })
+      },
+      now: () => fixedNow,
+    },
+  )
+  assert.equal(legacy.ok, true)
+  assert.equal(legacy.credential.mode, "legacy")
+  assert.equal(legacy.credential.accessToken, "legacy-user-json-token")
+  assert.equal(legacy.credential.userId, "42")
+})
+
+test("cookie session sites verify and check in with the user id header", async () => {
+  const calls = []
+  let checkedIn = false
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {} })
+    if (url.endsWith("/api/user/self")) return jsonResponse({ success: true, data: { id: 42 } })
+    if (url.endsWith("/api/user/checkin") && (init.method || "GET") === "GET") {
+      return jsonResponse({
+        success: true,
+        data: { enabled: true, stats: { checked_in_today: checkedIn, records: [] } },
+      })
+    }
+    if (url.endsWith("/api/user/checkin") && init.method === "POST") {
+      checkedIn = true
+      return jsonResponse({ success: true, data: { quota_awarded: 250000 } })
+    }
+    throw new Error(`unexpected ${init.method || "GET"} ${url}`)
+  }
+  const verified = await newApiAdapter.verify(
+    origin,
+    {
+      cookies: [{ name: "session", value: "cookie-session", domain: "site.test", path: "/" }],
+      localStorage: { user: JSON.stringify({ id: 42, username: "tester" }) },
+    },
+    { fetch, now: () => fixedNow },
+  )
+  assert.equal(verified.ok, true)
+  assert.equal(verified.credential.mode, "cookie")
+  assert.equal(verified.credential.userId, "42")
+  assert.equal(verified.credential.accessToken, "")
+
+  const result = await newApiAdapter.checkin(origin, verified.credential, {
+    fetch,
+    now: () => fixedNow,
+    probe: { meta },
+  })
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.result.reward, "$0.50")
+  assert.equal(calls.length, 3)
+  for (const call of calls) {
+    assert.equal(call.headers["New-Api-User"], "42")
+    assert.match(call.headers.Cookie, /session=cookie-session/)
+    assert.equal(call.headers.Authorization, undefined)
+  }
+})
+
 test("checkin claims reward and formats it with the site currency settings", async () => {
   const calls = []
   const fetch = async (url, init = {}) => {
