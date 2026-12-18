@@ -1,10 +1,14 @@
 {
   "name": "magpie-daily-checkin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Open provider check-in pages in the default browser and run API check-in for adapted sites from a Magpie page.",
   "type": "module",
   "main": "./index.mjs",
+  "scripts": {
+    "version:bump": "node scripts/version-bump.mjs",
+    "hooks:install": "git config core.hooksPath .githooks"
+  },
   "magpie": {
     "name": "Daily Check-in",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLmr4/ml6Xnrb7liLAiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ0aWxlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzI3MjcyYiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNTE1MTciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSJ1cmwoI3RpbGUpIi8+CiAgPHJlY3QgeD0iMC40IiB5PSIwLjQiIHdpZHRoPSI2My4yIiBoZWlnaHQ9IjYzLjIiIHJ4PSIxMy42IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYxYyIgc3Ryb2tlLXdpZHRoPSIwLjc1Ii8+CiAgPHJlY3QgeD0iMTUiIHk9IjE2LjUiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzMi41IiByeD0iNi41IiBmaWxsPSIjZjVmNWY3Ii8+CiAgPHBhdGggZD0iTTIxLjUgMTYuNWgyMUE2LjUgNi41IDAgMCAxIDQ5IDIzdjIuNUgxNVYyM2E2LjUgNi41IDAgMCAxIDYuNS02LjVaIiBmaWxsPSIjZTRlNWVhIi8+CiAgPHJlY3QgeD0iMjIiIHk9IjExIiB3aWR0aD0iNCIgaGVpZ2h0PSIxMSIgcng9IjIiIGZpbGw9IiNmNWY1ZjciLz4KICA8cmVjdCB4PSIzOCIgeT0iMTEiIHdpZHRoPSI0IiBoZWlnaHQ9IjExIiByeD0iMiIgZmlsbD0iI2Y1ZjVmNyIvPgogIDxwYXRoIGQ9Ik0yMyAzNy41IDI5LjUgNDQgNDIuNSAyOS41IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNmEzNGEiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",

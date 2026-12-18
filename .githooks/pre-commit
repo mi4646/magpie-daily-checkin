@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+
+if [ -n "$SKIP_VERSION_BUMP" ]; then
+  exit 0
+fi
+[ -f package.json ] || exit 0
+
+# 手动改过 package.json 的版本号时，本次提交不再自动递增
+if git diff --cached -- package.json | grep -q '^[+-][[:space:]]*"version":'; then
+  exit 0
+fi
+
+# 只改文档时不递增版本号
+if ! git diff --cached --name-only --diff-filter=ACMRD | grep -qvE '^(README\.md|README\.zh-CN\.md|PRODUCT\.md|docs/|\.claude/|\.impeccable/|\.gitignore$)'; then
+  exit 0
+fi
+
+node scripts/version-bump.mjs "${VERSION_BUMP:-patch}"
+git add package.json

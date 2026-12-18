@@ -31,6 +31,10 @@ https://github.com/mi4646/magpie-daily-checkin
 
 - **从 GitHub 安装的插件**：Magpie 会自动更新。启动约 30 秒后以及之后每小时，它会比较仓库最新 commit 和已安装版本；插件设置里开启自动更新时，发现新 commit 会自动重装并重启插件。你也可以在插件页面点击 **检查更新**。
 - **用本地文件夹加载的插件**：文件原地读取，更新文件后在 Magpie 里关闭再打开插件即可重载。
+
+### 版本号
+
+`package.json` 的版本号由 `.githooks/pre-commit` 在提交包含代码改动时自动递增：默认递增 patch（例如 `0.4.0 → 0.4.1`）。需要递增 minor / major 时在提交命令前设置环境变量，例如 `VERSION_BUMP=minor git commit ...`。只改文档不会递增；手动修改了 `package.json` 的 `version` 时本次提交不再自动递增；`SKIP_VERSION_BUMP=1` 可临时关闭。新克隆仓库后执行一次 `npm run hooks:install` 启用钩子。Magpie 的 GitHub 自动更新按最新 commit 判断，不依赖这个版本号。
 - 更新只替换插件代码。`links.json`、`settings.json`、`checkin-state.json`、`credentials.json` 保存在 Magpie 配置目录，不受影响。
 - 更新或开关插件导致插件宿主重启后，已经打开的「每日签到」页面会自动检测到新版本并刷新；只改前端文件时页面也会在下次检查时自动刷新。
 - GitHub API 匿名请求每小时有次数限制。如果 **检查更新** 提示被限流，请稍后再试，或在 Magpie 的 **Settings › Network and sharing** 里填写 GitHub token。
