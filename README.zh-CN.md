@@ -69,6 +69,7 @@ https://github.com/mi4646/magpie-daily-checkin
 - `checkin-state.json`：今日签到结果和自动执行记录（不保留多日历史）。
 - `credentials.json`：浏览器登录后抓到的站点会话凭据，权限 `0600`，只在本机使用，**永远不会返回给页面**。
 - `extension/`：插件内置的辅助扩展源码，由插件自动从包内 `extension/` 同步而来，用于自动网页签到时临时加载，无需手动安装或保留你的改动。
+- `chrome-for-testing/`：首次自动网页签到时自动下载的 Chrome for Testing（约 220MB，仅首次需要联网），后续运行直接复用。
 
 这遵循官方页面插件惯例（代码在插件包，数据在 Magpie 配置目录），因此**升级或替换插件代码不会碰数据**。升级时只替换以下代码文件，不要删除数据文件：
 
@@ -92,10 +93,10 @@ package.json  index.mjs  service.mjs  lib/  page/  app/  extension/
 对开启了 Cloudflare Turnstile 的站点（POST `/api/user/checkin` 必须带网页生成的一次性 token），可选用「内置辅助扩展」完成网页点击。它**是本插件自带的辅助脚本，不是 Chrome 商店或第三方的官方扩展**，也不需要你手动安装到自己的浏览器：
 
 1. 在 **自动签到** 设置面板打开 **Turnstile 自动网页签到**（默认关闭）。
-2. 插件会自动用系统里已有的 Edge（Windows 自带）或 Chromium / Chrome for Testing 启动一个独立的自动化窗口，并通过命令行加载内置辅助扩展；无需手动「加载已解压的扩展程序」，也不会改动你的日常 Chrome。
+2. 首次使用时会自动下载 Chrome for Testing 到 `chrome-for-testing/`（约 220MB，只需一次），并用它启动一个独立的自动化窗口、通过命令行加载内置辅助扩展；无需手动「加载已解压的扩展程序」，也不会改动你的日常 Chrome。下载不可用时会回退到系统已安装的 Edge / Chromium。
 3. 接口签到遇到 **需网页签到** 时，专用自动化窗口会打开站点并让辅助扩展把插件保存的当前会话 Cookie 写入该站点、自动点击站点的 **立即签到** 按钮，让站点自己的 Turnstile 控件在无调试器的真实浏览器里运行。插件轮询签到状态，成功后关闭窗口并把卡片更新为 **今日已签过** 和奖励，同时刷新保存的会话。
-4. 辅助扩展只处理 URL hash 带 `dk-auto=1` 的页面；它从插件本地回环地址读取当前站点的会话 Cookie，只写入该站点，不向外部发送数据。它不会点击 Turnstile 的勾选框：如果 Cloudflare 要求交互验证、未找到签到按钮或系统没有可用的 Edge/Chromium，窗口会超时关闭并回退到 **需网页签到** 的手动流程（点「打开」完成后再自动同步）。
-5. 如果机器上没有 Edge（Windows 一般自带）或 Chromium，可在 Magpie 的 `plugins.json` 插件条目中把 `browser` 设置为 Edge / Chromium / Chrome for Testing 的完整路径；仍然不可用时会回退到手动网页签到。
+4. 辅助扩展只处理 URL hash 带 `dk-auto=1` 的页面；它从插件本地回环地址读取当前站点的会话 Cookie，只写入该站点，不向外部发送数据。它不会点击 Turnstile 的勾选框：如果 Cloudflare 要求交互验证、未找到签到按钮或没有可用的兼容浏览器，窗口会超时关闭并回退到 **需网页签到** 的手动流程（点「打开」完成后再自动同步）。
+5. 想改用其他兼容浏览器而不是自动下载的版本，可在 Magpie 的 `plugins.json` 插件条目中把 `browser` 设置为 Edge / Chromium / Chrome for Testing 的完整路径；仍然不可用时会回退到手动网页签到。
 
 ## 服务与安全
 

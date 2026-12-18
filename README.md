@@ -69,6 +69,7 @@ All data lives under Magpie's config directory (by default `%USERPROFILE%\.confi
 - `checkin-state.json` — today's results and the automatic run record (no multi-day history).
 - `credentials.json` — site session credentials captured after browser login, mode `0600`, used only on this machine and **never returned to the page**.
 - `extension/` — source of the bundled helper extension, synced automatically from the package for temporary loading during automatic web check-in; no manual install needed.
+- `chrome-for-testing/` — Chrome for Testing downloaded automatically on first automatic web check-in (about 220 MB, one-time download); reused for later runs.
 
 This follows the official page-plugin convention (code in the plugin package, data in Magpie's config directory), so **upgrading or replacing plugin code never touches your data**. When upgrading, replace only these code files and never delete the data files:
 
@@ -92,10 +93,10 @@ package.json  index.mjs  service.mjs  lib/  page/  app/  extension/
 For sites with Cloudflare Turnstile enabled (where `POST /api/user/checkin` requires a one-time token generated in the browser), an optional **bundled helper extension** automates the web click. It is **part of this Magpie plugin, not an official or Chrome Web Store extension**, and you do not install it into your own browser:
 
 1. Turn on **Turnstile automatic web check-in** in the **Auto check-in** settings dialog (off by default).
-2. The plugin automatically launches an isolated automation window with the system's Edge (preinstalled on Windows) or Chromium / Chrome for Testing and loads the bundled helper extension via the command line; no manual **Load unpacked** step and no changes to your everyday Chrome.
+2. On first use the plugin downloads Chrome for Testing into `chrome-for-testing/` (about 220 MB, one-time) and launches an isolated automation window with it, loading the bundled helper extension via the command line; no manual **Load unpacked** step and no changes to your everyday Chrome. If the download is unavailable, it falls back to an installed Edge / Chromium.
 3. When API check-in reports **Web check-in needed**, that automation window opens the site; the helper writes the plugin's current session cookies for that site and clicks the site's own **Check in now** button, letting the official Turnstile widget run in a debugger-free real browser. The plugin polls the check-in status, closes the window once it sees success, updates the card to **Already checked in** with the reward, and refreshes the saved session.
-4. The helper only acts on pages whose URL hash has `dk-auto=1`; it fetches the current site session cookies from the plugin's loopback address and writes them only to that site, and it never sends data elsewhere. It does not click the Turnstile checkbox: if Cloudflare asks for interaction, the button cannot be found, or no Edge/Chromium is available, the window closes on timeout and falls back to the manual **Web check-in needed** flow (Open, check in manually, then automatic sync).
-5. If Edge is unavailable (normally preinstalled on Windows) and no Chromium is installed, set `browser` in the plugin entry in Magpie's `plugins.json` to the full path of Edge / Chromium / Chrome for Testing; otherwise it falls back to manual web check-in.
+4. The helper only acts on pages whose URL hash has `dk-auto=1`; it fetches the current site session cookies from the plugin's loopback address and writes them only to that site, and it never sends data elsewhere. It does not click the Turnstile checkbox: if Cloudflare asks for interaction, the button cannot be found, or no compatible browser is available, the window closes on timeout and falls back to the manual **Web check-in needed** flow (Open, check in manually, then automatic sync).
+5. To use another compatible browser instead of the downloaded one, set `browser` in the plugin entry in Magpie's `plugins.json` to the full path of Edge / Chromium / Chrome for Testing; otherwise it falls back to manual web check-in.
 
 ## Service and security
 

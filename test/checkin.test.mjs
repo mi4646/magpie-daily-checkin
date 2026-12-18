@@ -503,6 +503,7 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
   const run = await manager.runCheckin(links, ["a"])
   assert.equal(automationCalls, 1)
   assert.equal(automationOpts.extensionDir, join(dir, "extension"))
+  assert.equal(automationOpts.dataDir, dir)
   assert.equal(seenCookies.some((cookie) => cookie.value === "stored-cookie"), true)
   const refreshCall = fetch.calls.find((call) => call.path === "/api/user/auth/refresh")
   assert.match(refreshCall.headers.Cookie, /new_api_refresh=browser-cookie/)
