@@ -10,6 +10,29 @@ function tabOrigin(sender) {
   }
 }
 
+function domainMatches(domain, host) {
+  const cleanDomain = String(domain || "").replace(/^\./, "").toLowerCase()
+  const cleanHost = String(host || "").toLowerCase()
+  return Boolean(cleanDomain && cleanHost && (cleanDomain === cleanHost || cleanHost.endsWith(`.${cleanDomain}`)))
+}
+
+async function collectCookies(origin) {
+  try {
+    const host = new URL(origin).hostname.toLowerCase()
+    const all = await chrome.cookies.getAll({})
+    return all
+      .filter((cookie) => domainMatches(cookie.domain, host))
+      .map((cookie) => ({
+        name: cookie.name,
+        value: cookie.value,
+        domain: cookie.domain,
+        path: cookie.path || "/",
+      }))
+  } catch {
+    return []
+  }
+}
+
 async function injectCookies(callback, origin) {
   const response = await fetch(`${callback}/session`, {
     method: "GET",
@@ -68,11 +91,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "dk-report") {
     const event = String(message.event || "")
     if (!EVENTS.has(event)) return
-    fetch(`${callback}/${event}`, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify({ origin: tabOrigin(sender) }),
-      cache: "no-store",
-    }).catch(() => {})
+    const origin = tabOrigin(sender)
+    const needsCookies = event === "clicked" || event === "already"
+    ;(needsCookies ? collectCookies(origin) : Promise.resolve(null))
+      .then((cookies) => {
+        const payload = { origin }
+        if (cookies) payload.cookies = cookies
+        return fetch(`${callback}/${event}`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify(payload),
+          cache: "no-store",
+        })
+      })
+      .catch(() => {})
   }
 })

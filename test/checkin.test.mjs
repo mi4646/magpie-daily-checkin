@@ -430,9 +430,7 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
   let webDone = false
   let automationCalls = 0
   let automationOpts = null
-  let captureOpts = null
   let seenCookies = null
-  let captured = 0
   const fetch = makeFetch(({ path, method }) => {
     if (path === "/api/status") return statusOk({ turnstile_check: true })
     if (path === "/api/user/checkin" && method === "GET") {
@@ -475,12 +473,8 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
         reason: "",
         executable: "C:\\Edge\\msedge.exe",
         profileDir: "/tmp/auto-profile",
+        cookies: [{ name: "new_api_refresh", value: "browser-cookie", domain: "a.test", path: "/api/user/auth" }],
       }
-    },
-    captureBrowserCookies: async (opts) => {
-      captureOpts = opts
-      captured += 1
-      return [{ name: "new_api_refresh", value: "browser-cookie", domain: "a.test", path: "/api/user/auth" }]
     },
     now: () => BEIJING_0805,
     sleepImpl: async () => {},
@@ -510,9 +504,8 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
   assert.equal(automationCalls, 1)
   assert.equal(automationOpts.extensionDir, join(dir, "extension"))
   assert.equal(seenCookies.some((cookie) => cookie.value === "stored-cookie"), true)
-  assert.equal(captured, 1)
-  assert.equal(captureOpts.executable, "C:\\Edge\\msedge.exe")
-  assert.equal(captureOpts.profileDir, "/tmp/auto-profile")
+  const refreshCall = fetch.calls.find((call) => call.path === "/api/user/auth/refresh")
+  assert.match(refreshCall.headers.Cookie, /new_api_refresh=browser-cookie/)
   assert.equal(run.results.a.state, "done")
   assert.equal(run.results.a.reward, "$0.50")
   assert.equal((await loadCheckinState(dir)).results.a.state, "done")
@@ -527,7 +520,6 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
 test("Turnstile browser automation falls back to a manual result when no extension responds", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "checkin-browser-fallback-"))
   t.after(() => rm(dir, { recursive: true, force: true }))
-  let captureCalls = 0
   const fetch = makeFetch(({ path, method }) => {
     if (path === "/api/status") return statusOk({ turnstile_check: true })
     if (path === "/api/user/checkin" && method === "GET") {
@@ -542,10 +534,6 @@ test("Turnstile browser automation falls back to a manual result when no extensi
     dataDir: dir,
     fetchImpl: fetch,
     browserCheckin: async () => ({ result: null, sawReady: false, reason: "未检测到浏览器扩展响应" }),
-    captureBrowserCookies: async () => {
-      captureCalls += 1
-      return []
-    },
     now: () => BEIJING_0805,
     sleepImpl: async () => {},
   })
@@ -568,7 +556,6 @@ test("Turnstile browser automation falls back to a manual result when no extensi
   })
   const run = await manager.runCheckin(links, ["a"])
   assert.equal(run.results.a.state, "manual")
-  assert.equal(captureCalls, 0)
 })
 
 test("settings validation resets the plan and pruneLinks removes orphaned credentials and results", async (t) => {
