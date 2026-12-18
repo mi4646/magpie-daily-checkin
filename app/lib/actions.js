@@ -372,6 +372,7 @@ const loginTitleEl = document.getElementById("login-title")
 const loginHostEl = document.getElementById("login-host")
 const loginAddressEl = document.getElementById("login-address")
 const loginTimerEl = document.getElementById("login-timer")
+const loginConfirmBtn = document.getElementById("login-confirm")
 
 let scheduleDialogMode = "random"
 
@@ -560,6 +561,10 @@ function showLoginDialog(link) {
   if (loginHostEl) loginHostEl.textContent = hostOf(link.url)
   if (loginAddressEl) loginAddressEl.textContent = `${hostOf(link.url)}/login`
   if (loginTimerEl) loginTimerEl.textContent = "等待登录… 00:00"
+  if (loginConfirmBtn) {
+    loginConfirmBtn.disabled = false
+    loginConfirmBtn.textContent = "我已完成登录"
+  }
   if (loginDialog && !loginDialog.open) loginDialog.showModal()
 }
 
@@ -573,7 +578,7 @@ async function doLogin(link) {
   checkin.login = active
   showLoginDialog(link)
   active.timer = setInterval(() => {
-    if (checkin.login === active) updateLoginTimer(active)
+    if (checkin.login === active && !active.confirming) updateLoginTimer(active)
   }, 1000)
   renderNow()
   try {
@@ -602,6 +607,39 @@ export async function loginOne(link) {
     return
   }
   await doLogin(link)
+}
+
+export async function confirmLogin() {
+  const active = checkin.login
+  if (!active || active.confirming) return
+  active.confirming = true
+  if (loginConfirmBtn) {
+    loginConfirmBtn.disabled = true
+    loginConfirmBtn.textContent = "正在读取…"
+  }
+  if (loginTimerEl) loginTimerEl.textContent = "正在读取登录状态…"
+  try {
+    const data = await api("POST", "/api/checkin/login/confirm", { id: active.linkId })
+    if (checkin.login !== active) return
+    if (!data.confirmed) {
+      active.confirming = false
+      if (loginConfirmBtn) {
+        loginConfirmBtn.disabled = false
+        loginConfirmBtn.textContent = "我已完成登录"
+      }
+      updateLoginTimer(active)
+      toast("登录窗口尚未就绪，请稍候再试", true)
+    }
+  } catch (error) {
+    if (checkin.login !== active) return
+    active.confirming = false
+    if (loginConfirmBtn) {
+      loginConfirmBtn.disabled = false
+      loginConfirmBtn.textContent = "我已完成登录"
+    }
+    updateLoginTimer(active)
+    toast(`读取登录状态失败：${error.message}`, true)
+  }
 }
 
 export async function cancelLogin() {

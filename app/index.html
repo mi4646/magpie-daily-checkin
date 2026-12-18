@@ -205,7 +205,7 @@
           </span>
           <div>
             <div class="window-title">已打开专用登录窗口</div>
-            <div class="window-desc">完成登录后请关闭浏览器窗口，插件会自动继续</div>
+            <div class="window-desc">登录成功后点击「我已完成登录」，插件会自动继续</div>
           </div>
         </div>
       </div>
@@ -222,7 +222,10 @@
       </div>
       <div class="login-foot">
         <span id="login-timer">等待登录… 00:00</span>
-        <button type="button" class="outline-btn" id="login-cancel">取消</button>
+        <div class="login-actions">
+          <button type="button" class="outline-btn" id="login-cancel">取消</button>
+          <button type="button" class="primary save-btn" id="login-confirm">我已完成登录</button>
+        </div>
       </div>
     </dialog>
 

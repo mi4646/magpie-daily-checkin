@@ -412,6 +412,40 @@ test("settings validation resets the plan and pruneLinks removes orphaned creden
   assert.deepEqual(Object.keys(state.results), ["a"])
 })
 
+test("confirmLogin signals the active browser login and reports unknown ids", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "checkin-confirm-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let confirmed = false
+  let finish
+  const pending = new Promise((resolve) => {
+    finish = resolve
+  })
+  const manager = createCheckinManager({
+    dataDir: dir,
+    fetchImpl: async () => statusOk(),
+    browserLogin: async () => ({
+      promise: pending.then(() => ({ credential: { mode: "session", cookies: [] } })),
+      confirm: () => {
+        confirmed = true
+        finish()
+      },
+      abort: async () => {},
+    }),
+    now: () => BEIJING_0805,
+    sleepImpl: async () => {},
+  })
+  const linkA = link("a", "https://a.test/")
+  const running = manager.startLogin(linkA)
+  for (let i = 0; i < 20 && manager.activeLogins.size === 0; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  assert.equal(await manager.confirmLogin("missing"), false)
+  assert.equal(await manager.confirmLogin("a"), true)
+  assert.equal(confirmed, true)
+  assert.deepEqual(await running, { ok: true })
+  assert.equal(manager.activeLogins.size, 0)
+})
+
 test("cancelLogin aborts an active browser login and clears the active slot", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "checkin-cancel-"))
   t.after(() => rm(dir, { recursive: true, force: true }))

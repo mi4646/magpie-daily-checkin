@@ -461,6 +461,14 @@ export function createHandler({ token, options, port, checkin = null }) {
         return json(res, 200, { ok: true, cancelled })
       }
 
+      if (url.pathname === "/api/checkin/login/confirm") {
+        if (!tokenOK(req)) return text(res, 403, "令牌无效")
+        if (req.method !== "POST") return text(res, 405, "method not allowed")
+        const body = JSON.parse((await readBody(req)) || "{}")
+        const confirmed = await manager.confirmLogin(String(body.id || ""))
+        return json(res, 200, { ok: true, confirmed })
+      }
+
       if (url.pathname === "/api/checkin/credential/clear") {
         if (!tokenOK(req)) return text(res, 403, "令牌无效")
         if (req.method !== "POST") return text(res, 405, "method not allowed")

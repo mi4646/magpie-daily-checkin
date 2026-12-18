@@ -27,6 +27,7 @@ import {
   reprobeOne,
   clearCredential,
   cancelLogin,
+  confirmLogin,
   openScheduleDialog,
   closeScheduleDialog,
   setScheduleMode,
@@ -259,8 +260,10 @@ if (scheduleDialog) {
 const loginDialog = document.getElementById("login-dialog")
 const loginClose = document.getElementById("login-close")
 const loginCancel = document.getElementById("login-cancel")
+const loginConfirm = document.getElementById("login-confirm")
 if (loginClose) loginClose.addEventListener("click", cancelLogin)
 if (loginCancel) loginCancel.addEventListener("click", cancelLogin)
+if (loginConfirm) loginConfirm.addEventListener("click", confirmLogin)
 if (loginDialog) {
   loginDialog.addEventListener("click", (event) => {
     if (event.target === loginDialog) cancelLogin()
