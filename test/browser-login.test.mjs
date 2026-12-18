@@ -116,6 +116,19 @@ test("extension browser discovery finds Edge or Chromium and honors a custom bro
   )
 })
 
+test("Windows browser discovery prefers Edge over the default Chrome", async () => {
+  const edge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  const chrome = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  const found = await findBrowserExecutables({
+    platform: "win32",
+    env: { PROGRAMFILES: "C:\\Program Files", "PROGRAMFILES(X86)": "C:\\Program Files (x86)" },
+    homedir: "C:\\Users\\u",
+    stat: (file) => (file === edge || file === chrome ? "file" : null),
+    defaultBrowser: async () => `"${chrome}" -- "%1"`,
+  })
+  assert.equal(found[0], edge)
+})
+
 test("browser discovery prefers a custom executable and skips absent files", async () => {
   const found = await findBrowserExecutables({
     browser: "/opt/chrome",
