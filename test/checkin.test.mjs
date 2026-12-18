@@ -429,6 +429,8 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
   t.after(() => rm(dir, { recursive: true, force: true }))
   let webDone = false
   let automationCalls = 0
+  let automationOpts = null
+  let captureOpts = null
   let seenCookies = null
   let captured = 0
   const fetch = makeFetch(({ path, method }) => {
@@ -462,12 +464,21 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
     fetchImpl: fetch,
     browserCheckin: async (opts) => {
       automationCalls += 1
+      automationOpts = opts
       seenCookies = await opts.getCookies()
       webDone = true
       const status = await opts.checkStatus()
-      return { result: status, sawReady: true, clicked: true, reason: "" }
+      return {
+        result: status,
+        sawReady: true,
+        clicked: true,
+        reason: "",
+        executable: "C:\\Edge\\msedge.exe",
+        profileDir: "/tmp/auto-profile",
+      }
     },
-    captureBrowserCookies: async () => {
+    captureBrowserCookies: async (opts) => {
+      captureOpts = opts
       captured += 1
       return [{ name: "new_api_refresh", value: "browser-cookie", domain: "a.test", path: "/api/user/auth" }]
     },
@@ -497,8 +508,11 @@ test("Turnstile browser automation upgrades manual results and syncs the browser
 
   const run = await manager.runCheckin(links, ["a"])
   assert.equal(automationCalls, 1)
+  assert.equal(automationOpts.extensionDir, join(dir, "extension"))
   assert.equal(seenCookies.some((cookie) => cookie.value === "stored-cookie"), true)
   assert.equal(captured, 1)
+  assert.equal(captureOpts.executable, "C:\\Edge\\msedge.exe")
+  assert.equal(captureOpts.profileDir, "/tmp/auto-profile")
   assert.equal(run.results.a.state, "done")
   assert.equal(run.results.a.reward, "$0.50")
   assert.equal((await loadCheckinState(dir)).results.a.state, "done")

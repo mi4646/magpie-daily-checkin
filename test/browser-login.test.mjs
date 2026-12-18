@@ -11,7 +11,7 @@ import {
   findBrowserExecutables,
   parseDevToolsPort,
 } from "../lib/browser-login.mjs"
-import { ensureExtensionFolder } from "../lib/turnstile-browser.mjs"
+import { ensureExtensionFolder, findExtensionBrowserExecutable } from "../lib/turnstile-browser.mjs"
 
 test("profile directory is dedicated and platform aware", () => {
   assert.equal(
@@ -78,6 +78,42 @@ test("ensureExtensionFolder copies the unpacked MV3 extension into the data dire
   assert.equal(manifest.permissions.includes("cookies"), true)
   assert.match(await readFile(join(target, "content.js"), "utf8"), /dk-auto/)
   assert.match(await readFile(join(target, "background.js"), "utf8"), /dk-start/)
+})
+
+test("extension browser discovery finds Edge or Chromium and honors a custom browser", () => {
+  assert.equal(
+    findExtensionBrowserExecutable({
+      browser: "C:\\Chromium\\chrome.exe",
+      platform: "win32",
+      env: {},
+      homedir: "C:\\Users\\x",
+      stat: (file) => (file === "C:\\Chromium\\chrome.exe" ? "file" : null),
+    }),
+    "C:\\Chromium\\chrome.exe",
+  )
+  const edge = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  assert.equal(
+    findExtensionBrowserExecutable({
+      platform: "win32",
+      env: { "PROGRAMFILES(X86)": "C:\\Program Files (x86)" },
+      homedir: "C:\\Users\\x",
+      stat: (file) => (file === edge ? "file" : null),
+    }),
+    edge,
+  )
+  assert.equal(
+    findExtensionBrowserExecutable({
+      platform: "linux",
+      env: {},
+      homedir: "/home/x",
+      stat: (file) => (file === "/usr/bin/chromium" ? "file" : null),
+    }),
+    "/usr/bin/chromium",
+  )
+  assert.equal(
+    findExtensionBrowserExecutable({ platform: "linux", env: {}, homedir: "/home/x", stat: () => null }),
+    "",
+  )
 })
 
 test("browser discovery prefers a custom executable and skips absent files", async () => {
