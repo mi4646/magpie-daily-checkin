@@ -4,6 +4,7 @@ import {
   findTodayReward,
   formatNewApiReward,
   newApiAdapter,
+  sub2apiAdapter,
 } from "../lib/adapters.mjs"
 
 const origin = "https://site.test"
@@ -214,6 +215,165 @@ test("cookie session sites verify and check in with the user id header", async (
     assert.match(call.headers.Cookie, /session=cookie-session/)
     assert.equal(call.headers.Authorization, undefined)
   }
+})
+
+test("sub2api adapter probes, verifies localStorage tokens, and claims check-in", async () => {
+  const probeCalls = []
+  const probeFetch = async (url) => {
+    probeCalls.push(url)
+    if (url.endsWith("/api/v1/settings/public")) {
+      return jsonResponse({
+        code: 0,
+        data: {
+          site_name: "Hiyo Free",
+          turnstile_enabled: false,
+          version: "0.1.166-free",
+          registration_enabled: true,
+        },
+      })
+    }
+    if (url.endsWith("/api/v1/checkin")) return jsonResponse({ code: "UNAUTHORIZED", message: "auth required" }, 401)
+    throw new Error(`unexpected ${url}`)
+  }
+  const probe = await sub2apiAdapter.probe(origin, { fetch: probeFetch })
+  assert.equal(probe.status, "supported")
+  assert.equal(probe.adapter, "sub2api")
+  assert.equal(probe.turnstile, false)
+  assert.equal(probeCalls.length, 2)
+
+  const calls = []
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {}, body: init.body })
+    if (url.endsWith("/api/v1/user/profile")) {
+      return jsonResponse({ code: 0, data: { id: 42, username: "tester" } })
+    }
+    if (url.endsWith("/api/v1/checkin") && (init.method || "GET") === "GET") {
+      return jsonResponse({
+        code: 0,
+        data: {
+          enabled: true,
+          can_claim: true,
+          daily_available: true,
+          daily_claimed: false,
+          amount_min: 0.5,
+          amount_max: 2,
+        },
+      })
+    }
+    if (url.endsWith("/api/v1/checkin") && init.method === "POST") {
+      return jsonResponse({ code: 0, message: "success", data: { amount: 1.25, balance: 11.25 } })
+    }
+    throw new Error(`unexpected ${url}`)
+  }
+  const verified = await sub2apiAdapter.verify(
+    origin,
+    {
+      cookies: [],
+      localStorage: {
+        auth_token: "sub2-access",
+        refresh_token: "sub2-refresh",
+        token_expires_at: String(fixedNow + 3_600_000),
+        auth_user: JSON.stringify({ id: 42, username: "tester" }),
+      },
+    },
+    { fetch, now: () => fixedNow },
+  )
+  assert.equal(verified.ok, true)
+  assert.equal(verified.credential.mode, "sub2api")
+  assert.equal(verified.credential.accessToken, "sub2-access")
+  assert.equal(verified.credential.refreshToken, "sub2-refresh")
+  assert.equal(verified.credential.userId, "42")
+
+  const pending = await sub2apiAdapter.checkinStatus(origin, verified.credential, {
+    fetch,
+    now: () => fixedNow,
+    probe: { meta },
+  })
+  assert.equal(pending.result.state, "pending")
+
+  const result = await sub2apiAdapter.checkin(origin, verified.credential, {
+    fetch,
+    now: () => fixedNow,
+    probe: { meta },
+  })
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.result.reward, "$1.25")
+  assert.equal(calls.some((call) => call.headers.Authorization === "Bearer sub2-access"), true)
+  assert.equal(calls.some((call) => call.method === "POST" && call.body === "{}"), true)
+})
+
+test("sub2api adapter never claims twice on the same day", async () => {
+  let posts = 0
+  const fetch = async (url, init = {}) => {
+    if (url.endsWith("/api/v1/checkin")) {
+      if (init.method === "POST") posts += 1
+      return jsonResponse({
+        code: 0,
+        data: {
+          enabled: true,
+          can_claim: true,
+          daily_available: true,
+          daily_claimed: true,
+          bonus_available: 2,
+        },
+      })
+    }
+    throw new Error(`unexpected ${url}`)
+  }
+  const result = await sub2apiAdapter.checkin(
+    origin,
+    {
+      mode: "sub2api",
+      accessToken: "tok",
+      accessExpiresAt: fixedNow + 3_600_000,
+      cookies: [],
+      localStorage: {},
+    },
+    { fetch, now: () => fixedNow, probe: { meta } },
+  )
+  assert.equal(result.result.state, "done")
+  assert.equal(posts, 0)
+})
+
+test("sub2api adapter refreshes an expired access token before check-in", async () => {
+  const calls = []
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, init })
+    if (url.endsWith("/api/v1/auth/refresh")) {
+      assert.equal(init.method, "POST")
+      assert.equal(init.body, JSON.stringify({ refresh_token: "sub2-refresh" }))
+      return jsonResponse({
+        code: 0,
+        data: { access_token: "sub2-access-2", refresh_token: "sub2-refresh-2", expires_in: 3600 },
+      })
+    }
+    if (url.endsWith("/api/v1/checkin") && (init.method || "GET") === "GET") {
+      return jsonResponse({
+        code: 0,
+        data: { enabled: true, can_claim: false, daily_available: false, daily_claimed: true },
+      })
+    }
+    throw new Error(`unexpected ${url} ${init.method || "GET"}`)
+  }
+  const credential = {
+    mode: "sub2api",
+    accessToken: "expired",
+    refreshToken: "sub2-refresh",
+    accessExpiresAt: fixedNow - 1,
+    cookies: [],
+    localStorage: {},
+  }
+  const result = await sub2apiAdapter.checkin(origin, credential, {
+    fetch,
+    now: () => fixedNow,
+    probe: { meta },
+  })
+  assert.equal(result.result.state, "done")
+  assert.equal(result.credential.accessToken, "sub2-access-2")
+  assert.equal(result.credential.refreshToken, "sub2-refresh-2")
+  assert.equal(result.credential.accessExpiresAt, fixedNow + 3_600_000)
+  const getCall = calls.find((call) => call.url.endsWith("/api/v1/checkin"))
+  assert.equal(getCall.init.headers.Authorization, "Bearer sub2-access-2")
 })
 
 test("checkin claims reward and formats it with the site currency settings", async () => {

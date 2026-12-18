@@ -102,7 +102,7 @@ test("probe snapshot classifies New API, unsupported, unreachable, off and exclu
   await manager.probeLinks(links)
   assert.equal(fetch.calls.length, statusCalls)
   await manager.probeLinks(links, { ids: ["b"], force: true })
-  assert.equal(fetch.calls.length, statusCalls + 1)
+  assert.equal(fetch.calls.length, statusCalls + 2)
   assert.equal(await manager.openUrlFor(links[0]), "https://a.test/")
 })
 
