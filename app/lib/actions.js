@@ -895,7 +895,12 @@ export function closeScheduleDialog() {
 
 function scheduleSavedMessage(data) {
   const next = data?.description?.nextRunText || ""
-  return next && next !== "自动签到已关闭" ? `已保存 · 下次执行 ${next}` : "已保存 · 自动签到已关闭"
+  if (!next || next === "自动签到已关闭") return "已保存 · 自动签到已关闭"
+  if (autoRanToday()) {
+    const at = beijingClock(checkin.auto.finishedAt || checkin.auto.startedAt)
+    return `已保存 · 今天 ${at} 已执行，下次执行 ${next}`
+  }
+  return `已保存 · 下次执行 ${next}`
 }
 
 export async function saveSchedule(event) {
@@ -936,7 +941,7 @@ export async function saveSchedule(event) {
     renderNow()
     scheduleSaveState = "saved"
     setScheduleLocked(false)
-    syncScheduleNote()
+    if (scheduleNoteEl) scheduleNoteEl.hidden = true
     showScheduleFeedback("success", scheduleSavedMessage(data))
     if (scheduleSaveBtn) {
       scheduleSaveBtn.textContent = "完成"
