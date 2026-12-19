@@ -159,7 +159,7 @@ function checkinViewFor(link) {
 function statusFor(link) {
   if (link.id === session.activeId) return ["active", "正在打开"]
   if (session.failed.has(link.id)) return ["failed", "失败"]
-  if (session.opened.has(link.id)) return ["opened", "已打开"]
+  if (session.opened.has(link.id)) return session.running ? ["opened", "已打开"] : null
   if (session.running && link.enabled) return ["", "待打开"]
   return null
 }

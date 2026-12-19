@@ -280,7 +280,7 @@ h1 { margin: 3px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em
 .checkin-msg.danger { color: var(--danger); }
 .checkin-msg.done { color: var(--success); }
 
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 8px; min-height: 32px; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 8px; min-height: 32px; }
 .foot-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .foot-right { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .open-btn { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap; font: inherit; font-size: 11px; color: var(--dim); background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); padding: 3px 6px; cursor: pointer; }
