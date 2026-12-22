@@ -1,5 +1,5 @@
 const CALLBACK_RE = /^http:\/\/127\.0\.0\.1:\d+\/[a-f0-9]{32}$/
-const EVENTS = new Set(["cookies", "ready", "clicked", "already", "not-found", "session-failed"])
+const EVENTS = new Set(["cookies", "ready", "clicked", "verify", "already", "not-found", "session-failed"])
 
 function tabOrigin(sender) {
   try {
@@ -70,8 +70,61 @@ async function injectCookies(callback, origin) {
   return true
 }
 
+const turnstileTabs = new Map()
+
+function cleanRect(value) {
+  if (!Array.isArray(value) || value.length !== 4) return null
+  if (!value.every((part) => typeof part === "number" && Number.isFinite(part))) return null
+  return value[2] > 0 && value[3] > 0 ? value : null
+}
+
+async function clickTurnstile(tabId) {
+  const state = turnstileTabs.get(tabId)
+  if (!state || state.clicked || !state.callback || !state.mainRect || !state.cfRect) return
+  state.clicked = true
+  const [mx, my] = state.mainRect
+  const [cx, cy, cw, ch] = state.cfRect
+  const x = mx + cx + Math.min(cw, ch) / 2
+  const y = my + cy + ch / 2
+  try {
+    await chrome.debugger.attach({ tabId }, "1.3")
+    const dispatch = (params) => chrome.debugger.sendCommand({ tabId }, "Input.dispatchMouseEvent", params)
+    await dispatch({ type: "mouseMoved", x, y })
+    await dispatch({ type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 })
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await dispatch({ type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 })
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  } catch {
+    /* leave the verification window open for the manual fallback */
+  } finally {
+    try {
+      await chrome.debugger.detach({ tabId })
+    } catch {
+      /* already detached */
+    }
+  }
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => turnstileTabs.delete(tabId))
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== "object") return
+  if (message.type === "dk-turnstile-rect" || message.type === "dk-turnstile-widget") {
+    const tabId = sender?.tab?.id
+    const rect = cleanRect(message.rect)
+    if (!Number.isInteger(tabId) || !rect) return
+    const state = turnstileTabs.get(tabId) || { clicked: false }
+    if (message.type === "dk-turnstile-widget") {
+      if (!CALLBACK_RE.test(String(message.callback || ""))) return
+      state.callback = message.callback
+      state.mainRect = rect
+    } else {
+      state.cfRect = rect
+    }
+    turnstileTabs.set(tabId, state)
+    clickTurnstile(tabId).catch(() => {})
+    return
+  }
   const callback = typeof message.callback === "string" ? message.callback : ""
   if (!CALLBACK_RE.test(callback)) {
     if (message.type === "dk-start") sendResponse({ ok: false })

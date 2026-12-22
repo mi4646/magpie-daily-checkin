@@ -3,7 +3,7 @@
   "name": "Magpie Daily Check-in Helper",
   "version": "1.0.0",
   "description": "Automates the website check-in step for the Magpie Daily Check-in plugin.",
-  "permissions": ["cookies"],
+  "permissions": ["cookies", "debugger"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"
@@ -12,7 +12,8 @@
     {
       "matches": ["http://*/*", "https://*/*"],
       "js": ["content.js"],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "all_frames": true
     }
   ]
 }
