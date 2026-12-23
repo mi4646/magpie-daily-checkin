@@ -962,3 +962,114 @@ test("sub2api claim check-in maps full balance, paused, expired and missing inte
   })
   assert.equal(unsupported.status, "unsupported")
 })
+
+test("sub2api adapter detects the Jarvis perks check-in API and claims it", async () => {
+  const probeFetch = async (url) => {
+    if (url.endsWith("/api/v1/settings/public")) {
+      return jsonResponse({
+        code: 0,
+        data: {
+          site_name: "贾维斯公益站",
+          turnstile_enabled: true,
+          version: "0.2.29",
+          registration_enabled: true,
+        },
+      })
+    }
+    if (
+      url.endsWith("/api/v1/checkin") ||
+      url.endsWith("/api/v1/redeem/checkin") ||
+      url.endsWith("/api/checkin/status")
+    ) {
+      return new Response("404 page not found", { status: 404 })
+    }
+    if (url.endsWith("/claim/api/status")) return new Response("<html></html>", { status: 200 })
+    if (url.endsWith("/perks/api/status")) return jsonResponse({ error: "请先登录" }, 401)
+    throw new Error(`unexpected ${url}`)
+  }
+  const probe = await sub2apiAdapter.probe(origin, { fetch: probeFetch })
+  assert.equal(probe.status, "supported")
+  assert.equal(probe.meta.checkinStyle, "perks")
+  assert.equal(sub2apiAdapter.checkinUrl(origin, probe), `${origin}/perks/`)
+
+  const calls = []
+  let checkedIn = false
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {} })
+    if (url.endsWith("/perks/api/status")) {
+      return jsonResponse({
+        user: { id: 1, name: "tester", banned: false },
+        checkin: { done: checkedIn, amount: 340, streak: checkedIn ? 3 : 2, tomorrow: 360 },
+      })
+    }
+    if (url.endsWith("/perks/api/checkin") && init.method === "POST") {
+      checkedIn = true
+      return jsonResponse({ amount: 340, streak: 3 })
+    }
+    throw new Error(`unexpected ${url} ${init.method || "GET"}`)
+  }
+  const credential = {
+    mode: "sub2api",
+    accessToken: "jarvis-token",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+    localStorage: {},
+  }
+  const pending = await sub2apiAdapter.checkinStatus(origin, credential, {
+    fetch,
+    now: () => fixedNow,
+    probe,
+  })
+  assert.equal(pending.result.state, "pending")
+  assert.equal(calls.some((call) => call.method === "POST"), false)
+
+  const result = await sub2apiAdapter.checkin(origin, credential, { fetch, now: () => fixedNow, probe })
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.result.reward, "$340.00")
+  assert.equal(calls.every((call) => call.headers.Authorization === "Bearer jarvis-token"), true)
+
+  const done = await sub2apiAdapter.checkin(origin, credential, { fetch, now: () => fixedNow, probe })
+  assert.equal(done.result.state, "done")
+  assert.equal(done.result.reward, "$340.00")
+})
+
+test("sub2api perks check-in maps banned accounts, maintenance and expired login", async () => {
+  const perksProbe = { meta: { checkinStyle: "perks" } }
+  const credential = {
+    mode: "sub2api",
+    accessToken: "jarvis-token",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+    localStorage: {},
+  }
+  const run = (statusBody, status = 200, postBody = null, postStatus = 200) =>
+    sub2apiAdapter.checkin(origin, credential, {
+      now: () => fixedNow,
+      probe: perksProbe,
+      fetch: async (url, init = {}) => {
+        if (url.endsWith("/perks/api/status")) return jsonResponse(statusBody, status)
+        if (url.endsWith("/perks/api/checkin") && init.method === "POST") {
+          return jsonResponse(postBody ?? {}, postStatus)
+        }
+        throw new Error(`unexpected ${url}`)
+      },
+    })
+
+  const banned = await run({ user: { banned: true }, checkin: { done: false, amount: 340 } })
+  assert.equal(banned.result.state, "failed")
+  assert.equal(banned.result.message, "账号已停用（同一人多账号）")
+
+  const maintenance = await run(
+    { user: { banned: false }, checkin: { done: false, amount: 340 } },
+    200,
+    { error: "维护期间签到和补给暂停，下个月初恢复" },
+    503,
+  )
+  assert.equal(maintenance.result.state, "failed")
+  assert.equal(maintenance.result.transient, undefined)
+  assert.match(maintenance.result.message, /维护期间签到/)
+
+  const expired = await run({ error: "请先登录" }, 401)
+  assert.equal(expired.result.state, "need_login")
+  assert.equal(expired.result.expired, true)
+})

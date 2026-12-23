@@ -57,10 +57,11 @@ https://github.com/mi4646/magpie-daily-checkin
 - **New API**：读取 `GET /api/status` 的 `checkin_enabled`、`turnstile_check` 和额度显示配置，然后调用 `GET /api/user/checkin` 查询今日状态，需要时调用 `POST /api/user/checkin` 签到。
   - 探测到 New API 且站点开启签到后，卡片会显示今日状态和 **签到** 按钮。
   - 站点关闭了签到功能（`checkin_enabled=false`）时，显示 **未开放签到**。
-- **Sub2API**：读取 `GET /api/v1/settings/public`，自动探测站点提供的签到接口：`/api/v1/checkin`、`/api/v1/redeem/checkin`、签到插件接口 `GET /api/checkin/status` + `POST /api/checkin`（例如 `https://sub.omniai.cc/`），或每日领取接口 `GET /claim/api/status` + `POST /claim/api/daily`（例如 `https://openminds.one/`）。登录会话来自浏览器登录后抓取的 `auth_token`，过期时通过刷新令牌续期。
+- **Sub2API**：读取 `GET /api/v1/settings/public`，自动探测站点提供的签到接口：`/api/v1/checkin`、`/api/v1/redeem/checkin`、签到插件接口 `GET /api/checkin/status` + `POST /api/checkin`（例如 `https://sub.omniai.cc/`），每日领取接口 `GET /claim/api/status` + `POST /claim/api/daily`（例如 `https://openminds.one/`），或福利签到接口 `GET /perks/api/status` + `POST /perks/api/checkin`（例如 `https://jarvisai.to/`）。登录会话来自浏览器登录后抓取的 `auth_token`，过期时通过刷新令牌续期。
   - 签到插件接口会读取站点返回的今日金额与签到状态，领取后把额度显示为奖励金额，并避免同一天重复 POST。
   - 每日领取接口按站点返回的 `claimed_today`、`available` 与 `claimed_amount` 判断状态和奖励；余额已满时视为今日无需领取。
-- **Cloudflare Turnstile**：开启 Turnstile 的站点仍会正常发送 POST，被拒绝时显示 **需网页签到**；此时卡片上的 **打开** 会直接进入该站的签到页（New API 为 `/profile`，Sub2API 为 `/dashboard`，签到插件为 `/checkin/`，每日领取为 `/claim/`），你在网页完成验证和签到后，回到插件页面会自动同步为 **今日已签过** 并显示奖励。
+  - 福利签到接口按站点返回的 `checkin.done` 与 `checkin.amount` 判断状态和奖励；账号停用或维护提示会直接显示站点返回的原因。
+- **Cloudflare Turnstile**：开启 Turnstile 的站点仍会正常发送 POST，被拒绝时显示 **需网页签到**；此时卡片上的 **打开** 会直接进入该站的签到页（New API 为 `/profile`，Sub2API 为 `/dashboard`，签到插件为 `/checkin/`，每日领取为 `/claim/`，福利签到为 `/perks/`），你在网页完成验证和签到后，回到插件页面会自动同步为 **今日已签过** 并显示奖励。
 - **EMRank** 由其自身插件负责，本插件不重复适配，卡片显示 **由 EMRank 插件签到**。
 - 其他站点类型目前只作为普通网页链接；可在 **编辑** 中手动指定签到方式或关闭接口签到。
 
@@ -125,7 +126,7 @@ node --test test/*.test.mjs
 ## 已知限制
 
 - 自动签到只在 Magpie（插件宿主）运行时生效；完全退出 Magpie 后不会后台运行，下次启动会补跑。
-- 尚未适配所有站点：目前支持 New API 与 Sub2API（含 `sub.omniai.cc` 的签到插件接口与 `openminds.one` 的每日领取接口）；其他站点需要单独适配，未适配站点继续只作为普通网页打开。
+- 尚未适配所有站点：目前支持 New API 与 Sub2API（含 `sub.omniai.cc` 的签到插件接口、`openminds.one` 的每日领取接口与 `jarvisai.to` 的福利签到接口）；其他站点需要单独适配，未适配站点继续只作为普通网页打开。
 - Turnstile 站点没有稳定的纯接口自动化；内置辅助扩展会尝试自动点击交互式 Turnstile 勾选框，自动点击失败时窗口会多停留约 2 分钟供手动勾选，错过窗口则仍需手动点一次签到。
 - **全部打开** 只表示网页已打开，不代表签到成功；接口签到结果也只反映站点接口的返回，不判断页面内的其他任务。
 - 浏览器登录窗口需要图形界面；无桌面环境（例如没有 `DISPLAY` 的 Linux）无法抓取登录会话。
