@@ -702,3 +702,145 @@ test("reward helpers format currency and find today's record", () => {
   assert.equal(findTodayReward([{ checkin_date: "2026-12-17", quota_awarded: 42 }], fixedNow), 42)
   assert.equal(findTodayReward([{ checkin_date: "2026-12-16", quota_awarded: 42 }], fixedNow), undefined)
 })
+
+test("sub2api adapter detects the OmniAi check-in plugin and claims its daily reward", async () => {
+  const probeCalls = []
+  const probeFetch = async (url) => {
+    probeCalls.push(url)
+    if (url.endsWith("/api/v1/settings/public")) {
+      return jsonResponse({
+        code: 0,
+        data: {
+          site_name: "OmniAi",
+          turnstile_enabled: false,
+          version: "0.2.18-upstreamhdr-keylimit",
+          registration_enabled: true,
+        },
+      })
+    }
+    if (url.endsWith("/api/v1/checkin")) return new Response("404 page not found", { status: 404 })
+    if (url.endsWith("/api/v1/redeem/checkin")) return new Response("404 page not found", { status: 404 })
+    if (url.endsWith("/api/checkin/status")) return jsonResponse({ code: 401, message: "请先登录" }, 401)
+    throw new Error(`unexpected ${url}`)
+  }
+  const probe = await sub2apiAdapter.probe(origin, { fetch: probeFetch })
+  assert.equal(probe.status, "supported")
+  assert.equal(probe.meta.checkinStyle, "plugin")
+  assert.equal(sub2apiAdapter.checkinUrl(origin, probe), `${origin}/checkin/`)
+
+  const calls = []
+  let checkedIn = false
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method || "GET", headers: init.headers || {} })
+    if (url.endsWith("/api/checkin/status")) {
+      return jsonResponse({
+        code: 0,
+        data: {
+          enabled: true,
+          checked_in: checkedIn,
+          can_checkin: !checkedIn,
+          amount: 10,
+          streak: 1,
+          period_key: "2026-12-17",
+        },
+      })
+    }
+    if (url.endsWith("/api/checkin") && init.method === "POST") {
+      checkedIn = true
+      return jsonResponse({ code: 0, data: { amount: 10 } })
+    }
+    throw new Error(`unexpected ${url} ${init.method || "GET"}`)
+  }
+  const credential = {
+    mode: "sub2api",
+    accessToken: "omniai-token",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+    localStorage: {},
+  }
+  const pending = await sub2apiAdapter.checkinStatus(origin, credential, {
+    fetch,
+    now: () => fixedNow,
+    probe,
+  })
+  assert.equal(pending.result.state, "pending")
+  assert.equal(calls.some((call) => call.method === "POST"), false)
+
+  const result = await sub2apiAdapter.checkin(origin, credential, { fetch, now: () => fixedNow, probe })
+  assert.equal(result.result.state, "claimed")
+  assert.equal(result.result.reward, "$10.00")
+  assert.equal(calls.every((call) => call.headers.Authorization === "Bearer omniai-token"), true)
+})
+
+test("sub2api plugin check-in maps already-claimed, paused and expired responses", async () => {
+  const credential = {
+    mode: "sub2api",
+    accessToken: "omniai-token",
+    refreshToken: "omniai-refresh",
+    accessExpiresAt: fixedNow + 3_600_000,
+    cookies: [],
+    localStorage: {},
+  }
+  const pluginProbe = { meta: { checkinStyle: "plugin" } }
+
+  const done = await sub2apiAdapter.checkin(
+    origin,
+    credential,
+    {
+      now: () => fixedNow,
+      probe: pluginProbe,
+      fetch: async (url, init = {}) => {
+        if (url.endsWith("/api/checkin/status")) {
+          return jsonResponse({ code: 0, data: { enabled: true, checked_in: true, can_checkin: false, amount: 20 } })
+        }
+        if (url.endsWith("/api/checkin") && init.method === "POST") {
+          throw new Error("must not post when already claimed")
+        }
+        throw new Error(`unexpected ${url}`)
+      },
+    },
+  )
+  assert.equal(done.result.state, "done")
+  assert.equal(done.result.reward, "$20.00")
+
+  const paused = await sub2apiAdapter.checkin(
+    origin,
+    credential,
+    {
+      now: () => fixedNow,
+      probe: pluginProbe,
+      fetch: async () => jsonResponse({ code: 403, message: "每日签到已暂停" }, 403),
+    },
+  )
+  assert.equal(paused.result.state, "failed")
+  assert.equal(paused.result.message, "站点未启用签到功能")
+
+  const calls = []
+  const refreshed = await sub2apiAdapter.checkin(
+    origin,
+    credential,
+    {
+      now: () => fixedNow,
+      probe: pluginProbe,
+      fetch: async (url, init = {}) => {
+        calls.push({ url, method: init.method || "GET", headers: init.headers || {} })
+        if (url.endsWith("/api/v1/auth/refresh")) {
+          return jsonResponse({ code: 0, data: { access_token: "new-token", expires_in: 3600 } })
+        }
+        if (url.endsWith("/api/checkin/status")) {
+          if (calls.filter((call) => call.url.endsWith("/api/checkin/status")).length === 1) {
+            return jsonResponse({ code: 401, message: "登录已过期，请重新登录" }, 401)
+          }
+          return jsonResponse({ code: 0, data: { enabled: true, checked_in: false, can_checkin: true, amount: 10 } })
+        }
+        if (url.endsWith("/api/checkin") && init.method === "POST") {
+          assert.equal(init.headers.Authorization, "Bearer new-token")
+          return jsonResponse({ code: 0, data: { amount: 10 } })
+        }
+        throw new Error(`unexpected ${url} ${init.method || "GET"}`)
+      },
+    },
+  )
+  assert.equal(refreshed.result.state, "claimed")
+  assert.equal(refreshed.credential.accessToken, "new-token")
+})

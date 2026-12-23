@@ -52,13 +52,16 @@ Import only reads **names and site URLs** from `providers.json` — never API ke
 
 ## Supported sites
 
-The built-in adapter is **New API**. It reads `GET /api/status` for `checkin_enabled`, `turnstile_check`, and the quota display settings, then calls `GET /api/user/checkin` for today's status and `POST /api/user/checkin` when a check-in is needed.
+The built-in adapters are **New API** and **Sub2API**:
 
-- When New API is detected and check-in is enabled, the card shows today's status and a **Check in** button.
-- When the site has disabled check-in (`checkin_enabled=false`), the card shows **Check-in disabled**.
-- Sites protected by Cloudflare Turnstile still receive the normal POST; when rejected, the card shows **Web check-in needed**. The card's **Open** button then goes straight to the site's check-in page (`/profile`); after you finish verification and check-in there, returning to the plugin page syncs the card to **Already checked in** with the reward.
+- **New API**: reads `GET /api/status` for `checkin_enabled`, `turnstile_check`, and the quota display settings, then calls `GET /api/user/checkin` for today's status and `POST /api/user/checkin` when a check-in is needed.
+  - When New API is detected and check-in is enabled, the card shows today's status and a **Check in** button.
+  - When the site has disabled check-in (`checkin_enabled=false`), the card shows **Check-in disabled**.
+- **Sub2API**: reads `GET /api/v1/settings/public` and detects which check-in API the site exposes: `/api/v1/checkin`, `/api/v1/redeem/checkin`, or the check-in plugin API `GET /api/checkin/status` + `POST /api/checkin` (for example `https://sub.omniai.cc/`). The session comes from the `auth_token` captured after browser login and is renewed with the refresh token when it expires.
+  - The plugin check-in API reports today's amount and status, shows the claimed amount as the reward, and never POSTs twice on the same day.
+- **Cloudflare Turnstile**: sites with Turnstile enabled still receive the normal POST; when rejected, the card shows **Web check-in needed**. The card's **Open** button then goes straight to the site's check-in page (`/profile` for New API, `/dashboard` for Sub2API, `/checkin/` for the check-in plugin); after you finish verification and check-in there, returning to the plugin page syncs the card to **Already checked in** with the reward.
 - **EMRank** is handled by its own Magpie plugin; this plugin does not duplicate it and marks that card **Handled by the EMRank plugin**.
-- Other site types such as Hiyo Free, Anyrouter, and 大肥鱼 are currently treated as plain web links. In **Edit** you can force a check-in mode or turn API check-in off.
+- Other site types are currently treated as plain web links. In **Edit** you can force a check-in mode or turn API check-in off.
 
 ## Data storage
 
@@ -83,9 +86,9 @@ package.json  index.mjs  service.mjs  lib/  page/  app/  extension/
 - **Open all**: opens every enabled link in list order in the default browser, about 400 ms apart. The hero progress strip and card statuses update as each link opens, and failures are marked separately.
 - **Check in / Retry**: the primary button on a card. If the credential is missing or expired, the site's login waiting dialog opens and check-in continues automatically after login. Other failures show the reason returned by the site. A manual check-in failure is not retried automatically.
 - **Log in**: captures a new session for the site at any time. It opens a dedicated Chromium window (prefers Edge on Windows, then Chrome / Brave / Vivaldi / Chromium, using a dedicated profile) where you complete the site login. After logging in, click **I've finished logging in** in the plugin dialog: the plugin closes the browser window, reads the saved session and continues. Closing the browser window yourself also triggers the same step. Running the login window without an attached debugger lets Cloudflare/Turnstile checks pass. If no browser is detected, set `browser` in the plugin entry in Magpie's `plugins.json` to the full path of a browser executable.
-- **Re-probe**: probes `/api/status` again for unsupported or unreachable sites.
+- **Re-probe**: probes the site's check-in detection API again for unsupported or unreachable sites.
 - **Auto check-in**: enabled by default, with one random time per Beijing day between `08:00` and `10:00` for the whole run; you can switch to a fixed time in the settings dialog. If the time is missed (computer or Magpie was off), unfinished sites for that day run on the next startup or when the page opens. Transient failures (network errors / 429 / 5xx) are retried up to two more times later that day; expired logins, Turnstile, and business failures are not retried automatically.
-- **Edit**: hover a card and click the pencil to edit inline. You can change the name, URL, group, note, and **Check-in mode** (Auto-detect / Check-in off / New API). If a credential is saved, **Clear login** is available in the editor.
+- **Edit**: hover a card and click the pencil to edit inline. You can change the name, URL, group, note, and **Check-in mode** (Auto-detect / Check-in off / New API / Sub2API). If a credential is saved, **Clear login** is available in the editor.
 - **Add / enable & disable / reorder / delete / import from Magpie** behave as before. Disabled links do not take part in auto check-in or **Check in all**; deleting a link also clears that origin's credential and today's result.
 
 ## Automatic Turnstile web check-in (optional)
@@ -121,7 +124,7 @@ node --test test/*.test.mjs
 ## Known limitations
 
 - Auto check-in only runs while Magpie (the plugin host) is running. It does not run after Magpie is fully quit; it catches up on the next startup.
-- Not every site is adapted yet: currently only New API. Hiyo Free, Anyrouter, and similar sites need their own adapters; unadapted sites continue to open as plain pages.
+- Not every site is adapted yet: New API and Sub2API (including the `sub.omniai.cc` check-in plugin API) are supported; other sites need their own adapters and unadapted sites continue to open as plain pages.
 - Turnstile sites have no reliable pure-API automation. The bundled helper extension tries to click an interactive Turnstile checkbox automatically; if that fails, the automation window stays open for about 2 minutes for a manual tick, and otherwise you need to check in manually later.
 - **Open all** only means the web page was opened, not that check-in succeeded. API check-in results only reflect what the site API returned, not any additional tasks inside the page.
 - The browser login window needs a graphical environment; desktopless Linux (no `DISPLAY`) cannot capture a login session.
