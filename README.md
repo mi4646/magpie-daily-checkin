@@ -57,9 +57,10 @@ The built-in adapters are **New API** and **Sub2API**:
 - **New API**: reads `GET /api/status` for `checkin_enabled`, `turnstile_check`, and the quota display settings, then calls `GET /api/user/checkin` for today's status and `POST /api/user/checkin` when a check-in is needed.
   - When New API is detected and check-in is enabled, the card shows today's status and a **Check in** button.
   - When the site has disabled check-in (`checkin_enabled=false`), the card shows **Check-in disabled**.
-- **Sub2API**: reads `GET /api/v1/settings/public` and detects which check-in API the site exposes: `/api/v1/checkin`, `/api/v1/redeem/checkin`, or the check-in plugin API `GET /api/checkin/status` + `POST /api/checkin` (for example `https://sub.omniai.cc/`). The session comes from the `auth_token` captured after browser login and is renewed with the refresh token when it expires.
+- **Sub2API**: reads `GET /api/v1/settings/public` and detects which check-in API the site exposes: `/api/v1/checkin`, `/api/v1/redeem/checkin`, the check-in plugin API `GET /api/checkin/status` + `POST /api/checkin` (for example `https://sub.omniai.cc/`), or the daily claim API `GET /claim/api/status` + `POST /claim/api/daily` (for example `https://openminds.one/`). The session comes from the `auth_token` captured after browser login and is renewed with the refresh token when it expires.
   - The plugin check-in API reports today's amount and status, shows the claimed amount as the reward, and never POSTs twice on the same day.
-- **Cloudflare Turnstile**: sites with Turnstile enabled still receive the normal POST; when rejected, the card shows **Web check-in needed**. The card's **Open** button then goes straight to the site's check-in page (`/profile` for New API, `/dashboard` for Sub2API, `/checkin/` for the check-in plugin); after you finish verification and check-in there, returning to the plugin page syncs the card to **Already checked in** with the reward.
+  - The daily claim API reads `claimed_today`, `available`, and `claimed_amount`; a full balance counts as nothing left to claim today.
+- **Cloudflare Turnstile**: sites with Turnstile enabled still receive the normal POST; when rejected, the card shows **Web check-in needed**. The card's **Open** button then goes straight to the site's check-in page (`/profile` for New API, `/dashboard` for Sub2API, `/checkin/` for the check-in plugin, `/claim/` for the daily claim API); after you finish verification and check-in there, returning to the plugin page syncs the card to **Already checked in** with the reward.
 - **EMRank** is handled by its own Magpie plugin; this plugin does not duplicate it and marks that card **Handled by the EMRank plugin**.
 - Other site types are currently treated as plain web links. In **Edit** you can force a check-in mode or turn API check-in off.
 
@@ -124,7 +125,7 @@ node --test test/*.test.mjs
 ## Known limitations
 
 - Auto check-in only runs while Magpie (the plugin host) is running. It does not run after Magpie is fully quit; it catches up on the next startup.
-- Not every site is adapted yet: New API and Sub2API (including the `sub.omniai.cc` check-in plugin API) are supported; other sites need their own adapters and unadapted sites continue to open as plain pages.
+- Not every site is adapted yet: New API and Sub2API (including the `sub.omniai.cc` check-in plugin API and the `openminds.one` daily claim API) are supported; other sites need their own adapters and unadapted sites continue to open as plain pages.
 - Turnstile sites have no reliable pure-API automation. The bundled helper extension tries to click an interactive Turnstile checkbox automatically; if that fails, the automation window stays open for about 2 minutes for a manual tick, and otherwise you need to check in manually later.
 - **Open all** only means the web page was opened, not that check-in succeeded. API check-in results only reflect what the site API returned, not any additional tasks inside the page.
 - The browser login window needs a graphical environment; desktopless Linux (no `DISPLAY`) cannot capture a login session.
