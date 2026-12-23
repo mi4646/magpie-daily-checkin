@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import {
@@ -10,6 +10,7 @@ import {
   extractExeFromCommand,
   findBrowserExecutables,
   parseDevToolsPort,
+  readProfileLocalStorage,
 } from "../lib/browser-login.mjs"
 import { ensureExtensionFolder, findExtensionBrowserExecutable } from "../lib/turnstile-browser.mjs"
 
@@ -161,4 +162,83 @@ test("browser discovery prefers a custom executable and skips absent files", asy
       }),
     /指定的浏览器路径不存在/,
   )
+})
+
+test("profile localStorage fallback recovers entries past a corrupted LevelDB log record", async (t) => {
+  const crc32cMasked = (buffer) => {
+    let crc = 0xffffffff
+    for (const byte of buffer) {
+      crc ^= byte
+      for (let bit = 0; bit < 8; bit += 1) {
+        crc = crc & 1 ? 0x82f63b78 ^ (crc >>> 1) : crc >>> 1
+      }
+    }
+    crc = (crc ^ 0xffffffff) >>> 0
+    return ((((crc >>> 15) | (crc << 17)) >>> 0) + 0xa282ead8) >>> 0
+  }
+  const varint = (value) => {
+    const parts = []
+    let rest = value
+    do {
+      let byte = rest & 0x7f
+      rest = Math.floor(rest / 128)
+      if (rest) byte |= 0x80
+      parts.push(byte)
+    } while (rest)
+    return Buffer.from(parts)
+  }
+  const logRecord = (payload, type = 1) => {
+    const checked = Buffer.concat([Buffer.from([type]), payload])
+    const header = Buffer.alloc(7)
+    header.writeUInt32LE(crc32cMasked(checked), 0)
+    header.writeUInt16LE(payload.length, 4)
+    header[6] = type
+    return Buffer.concat([header, payload])
+  }
+  const putEntry = (key, value) => {
+    const keyBuffer = Buffer.from(key, "latin1")
+    if (value === null) return Buffer.concat([Buffer.from([0]), varint(keyBuffer.length), keyBuffer])
+    const encoded = Buffer.concat([Buffer.from([1]), Buffer.from(value, "latin1")])
+    return Buffer.concat([Buffer.from([1]), varint(keyBuffer.length), keyBuffer, varint(encoded.length), encoded])
+  }
+  const writeBatch = (entries) => {
+    const header = Buffer.alloc(12)
+    header.writeUInt32LE(entries.length, 8)
+    return Buffer.concat([header, ...entries])
+  }
+
+  const dir = await mkdtemp(join(tmpdir(), "checkin-profile-"))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const leveldb = join(dir, "Default", "Local Storage", "leveldb")
+  await mkdir(leveldb, { recursive: true })
+  const origin = "https://site.test"
+  const key = (name) => `_${origin}\x00\x01${name}`
+  const first = writeBatch([
+    putEntry(key("auth_token"), "old-token"),
+    putEntry(key("refresh_token"), "r".repeat(67)),
+  ])
+  const second = writeBatch([
+    putEntry(key("auth_token"), "new-token"),
+    putEntry(key("token_expires_at"), "1798093874052"),
+    putEntry(key("auth_user"), JSON.stringify({ id: 42 })),
+    putEntry("_https://other.test\x00\x01auth_token", "other-token"),
+  ])
+  const split = Math.floor(second.length / 2)
+  const corrupt = Buffer.from([0xff, 0xff, 0xff, 0xff, 0x40, 0x00, 0x01, 0xde, 0xad, 0xbe, 0xef])
+  await writeFile(
+    join(leveldb, "000078.log"),
+    Buffer.concat([
+      logRecord(first),
+      corrupt,
+      logRecord(second.subarray(0, split), 2),
+      logRecord(second.subarray(split), 4),
+    ]),
+  )
+
+  const items = readProfileLocalStorage(dir, origin)
+  assert.equal(items.auth_token, "new-token")
+  assert.equal(items.token_expires_at, "1798093874052")
+  assert.equal(items.auth_user, JSON.stringify({ id: 42 }))
+  assert.equal(items.refresh_token, "r".repeat(67))
+  assert.equal(readProfileLocalStorage(dir, "https://other.test").auth_token, "other-token")
 })
