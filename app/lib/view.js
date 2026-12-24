@@ -107,6 +107,15 @@ function checkinViewFor(link) {
   if (checkin.activeId === link.id && checkin.running) {
     return { tone: "neutral", label: "签到中", icon: "spin", message: "", actions: "none" }
   }
+  if (!link.enabled) {
+    return {
+      tone: "off",
+      label: "已停用",
+      icon: "minus",
+      message: probe?.adapterName ? `已适配 ${probe.adapterName} · 不参与自动签到` : "不参与自动签到",
+      actions: "none",
+    }
+  }
   if (checkin.probingIds.has(link.id) || (!probe && checkin.loaded)) {
     return { tone: "neutral", label: "探测中", icon: "spin", message: "", actions: "none" }
   }
@@ -128,15 +137,6 @@ function checkinViewFor(link) {
   }
   if (probe.status !== "supported") {
     return { tone: "off", label: probe.label || "不支持接口签到", icon: "minus", message: probe.message || "", actions: "reprobe" }
-  }
-  if (!link.enabled) {
-    return {
-      tone: "off",
-      label: "已停用",
-      icon: "minus",
-      message: `已适配 ${probe.adapterName || "接口签到"} · 不参与自动签到`,
-      actions: "none",
-    }
   }
   if (result) {
     const map = {

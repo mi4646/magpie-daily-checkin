@@ -160,6 +160,9 @@ export async function toggleEnabled(link, checked) {
   state.links = sortLinks(state.links)
   renderNow()
   await save(before)
+  if (checked && state.links.find((item) => item.id === link.id)?.enabled) {
+    void probeOne(link, { force: false, quiet: true })
+  }
 }
 
 export async function move(link, delta) {

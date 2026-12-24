@@ -63,6 +63,7 @@ test("probe snapshot classifies New API, unsupported, unreachable, off and exclu
     if (url.includes("//a.test/")) return statusOk()
     if (url.includes("//b.test/")) return jsonResponse({ success: true, data: { title: "Other" } })
     if (url.includes("//c.test/")) return new Response("down", { status: 530 })
+    if (url.includes("//f.test/")) return statusOk()
     throw new Error("unexpected URL " + url)
   })
   const manager = createCheckinManager({
@@ -78,6 +79,7 @@ test("probe snapshot classifies New API, unsupported, unreachable, off and exclu
     link("c", "https://c.test/"),
     link("d", "https://d.test/", { checkinMode: "off" }),
     link("e", "https://emrank.tech/"),
+    link("f", "https://f.test/", { enabled: false }),
   ]
   const before = await manager.snapshot(links)
   assert.equal(before.settings.enabled, true)
@@ -97,6 +99,11 @@ test("probe snapshot classifies New API, unsupported, unreachable, off and exclu
   assert.equal(after.probes.d.status, "off")
   assert.equal(after.probes.e.status, "excluded")
   assert.equal(after.probes.e.label, "由 EMRank 插件签到")
+  assert.equal(after.probes.f, undefined)
+  assert.equal(fetch.calls.some((call) => call.url.includes("//f.test/")), false)
+
+  const explicit = await manager.probeLinks(links, { ids: ["f"] })
+  assert.equal(explicit.probes.f.status, "supported")
 
   const statusCalls = fetch.calls.length
   await manager.probeLinks(links)
@@ -154,6 +161,11 @@ test("syncManual upgrades a manual result after web check-in and openUrlFor uses
   const stillManual = await manager.syncManual(links)
   assert.equal(stillManual.results.a.state, "manual")
   assert.equal(posts, 1)
+
+  const callsBeforeDisabled = fetch.calls.length
+  const disabled = await manager.syncManual([{ ...links[0], enabled: false }])
+  assert.equal(disabled.results.a.state, "manual")
+  assert.equal(fetch.calls.length, callsBeforeDisabled)
 
   webCheckedIn = true
   const synced = await manager.syncManual(links)
