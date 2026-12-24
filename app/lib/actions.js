@@ -15,6 +15,7 @@ import {
   DEFAULT_GROUP,
 } from "./store.js"
 import { toast, toastWithUndo, renderImport } from "./view.js"
+import { editIsDirty } from "./edit-draft.js"
 import {
   beijingClock,
   scheduleDraftPreview,
@@ -201,7 +202,52 @@ export function startEdit(link) {
   })
 }
 
+const discardDialog = document.getElementById("discard-dialog")
+let pendingDiscard = null
+
+function editingForm() {
+  if (!session.editingId) return null
+  const card = [...document.querySelectorAll(".card")].find((node) => node.dataset.id === session.editingId)
+  return card?.querySelector(".edit-form") || null
+}
+
+export function hasUnsavedEdit() {
+  const form = editingForm()
+  const link = state.links.find((item) => item.id === session.editingId)
+  if (!form || !link) return false
+  const value = (key) => form.querySelector(`[data-field="${key}"]`)?.value ?? ""
+  return editIsDirty(link, {
+    name: value("name"),
+    group: value("group"),
+    url: value("url"),
+    note: value("note"),
+    checkinMode: value("checkinMode"),
+  })
+}
+
+export function confirmDiscardEdit(onDiscard) {
+  if (!discardDialog || discardDialog.open) return
+  pendingDiscard = onDiscard
+  discardDialog.showModal()
+}
+
+export function resolveDiscardEdit(confirmed) {
+  if (!discardDialog?.open) return
+  const action = pendingDiscard
+  pendingDiscard = null
+  discardDialog.close()
+  if (confirmed && action) action()
+}
+
 export function cancelEdit() {
+  if (!session.editingId) return
+  if (hasUnsavedEdit()) {
+    confirmDiscardEdit(() => {
+      session.editingId = null
+      renderNow()
+    })
+    return
+  }
   session.editingId = null
   renderNow()
 }

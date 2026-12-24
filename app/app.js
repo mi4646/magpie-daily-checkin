@@ -12,6 +12,9 @@ import {
   startEdit,
   cancelEdit,
   saveEdit,
+  hasUnsavedEdit,
+  confirmDiscardEdit,
+  resolveDiscardEdit,
   deleteLink,
   openAddDialog,
   submitAdd,
@@ -154,6 +157,50 @@ groupsEl.addEventListener("change", (event) => {
   if (link) toggleEnabled(link, control.checked)
 })
 
+let replayingEditDismiss = false
+
+document.addEventListener(
+  "click",
+  (event) => {
+    if (replayingEditDismiss || !session.editingId) return
+    const target = event.target instanceof Element ? event.target : null
+    if (!target || target.closest(".edit-form, dialog")) return
+    const openEditedCard =
+      target.closest(".card")?.dataset.id === session.editingId &&
+      !target.closest("[data-act], input, label, button, .switch, .checkin-wrap, .foot-right")
+    const replayTarget = target.closest("button, input, select, textarea, label.switch") || target
+
+    if (hasUnsavedEdit()) {
+      event.preventDefault()
+      event.stopPropagation()
+      confirmDiscardEdit(() => {
+        session.editingId = null
+        if (!openEditedCard) {
+          replayingEditDismiss = true
+          try {
+            replayTarget.click()
+          } finally {
+            replayingEditDismiss = false
+          }
+        }
+        if (session.editingId === null) render()
+      })
+      return
+    }
+    session.editingId = null
+    if (openEditedCard) {
+      event.preventDefault()
+      event.stopPropagation()
+      render()
+      return
+    }
+    setTimeout(() => {
+      if (session.editingId === null) render()
+    }, 0)
+  },
+  true,
+)
+
 groupsEl.addEventListener("keydown", (event) => {
   const grip = event.target.closest(".grip")
   if (!grip || isBusy()) return
@@ -241,6 +288,19 @@ addDialog.addEventListener("click", (event) => {
 })
 addForm.addEventListener("submit", submitAdd)
 document.getElementById("add-save")?.addEventListener("click", submitAdd)
+
+const discardDialog = document.getElementById("discard-dialog")
+if (discardDialog) {
+  discardDialog.addEventListener("click", (event) => {
+    if (event.target === discardDialog) resolveDiscardEdit(false)
+  })
+  discardDialog.addEventListener("cancel", (event) => {
+    event.preventDefault()
+    resolveDiscardEdit(false)
+  })
+}
+document.getElementById("discard-keep")?.addEventListener("click", () => resolveDiscardEdit(false))
+document.getElementById("discard-confirm")?.addEventListener("click", () => resolveDiscardEdit(true))
 
 const scheduleDialog = document.getElementById("schedule-dialog")
 const scheduleForm = document.getElementById("schedule-form")

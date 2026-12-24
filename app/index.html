@@ -91,6 +91,17 @@
       </div>
     </dialog>
 
+    <dialog id="discard-dialog">
+      <form method="dialog">
+        <h2>放弃未保存的修改？</h2>
+        <p class="muted">关闭后这次编辑的内容不会保存。</p>
+        <menu>
+          <button type="button" class="ghost" id="discard-keep">继续编辑</button>
+          <button type="button" class="primary" id="discard-confirm">放弃修改</button>
+        </menu>
+      </form>
+    </dialog>
+
     <dialog id="schedule-dialog" class="schedule-dialog">
       <form id="schedule-form" method="dialog">
         <div class="dialog-head">
