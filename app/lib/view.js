@@ -34,6 +34,7 @@ const ICON_PATHS = {
   "rotate-cw": '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v3h-3"/>',
   "external-link": '<path d="M6 3h7v7M13 3 6 10"/>',
   x: '<path d="m4 4 8 8M12 4l-8 8"/>',
+  lock: '<rect x="3" y="7" width="10" height="6.5" rx="1.6"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/>',
 }
 
 function svg(name, size = 12) {
@@ -92,6 +93,18 @@ function isBusyView() {
 
 function hasCredential(link) {
   return Boolean(checkin.credentials[link.id])
+}
+
+function isLoggedIn(link) {
+  return hasCredential(link) && checkin.results[link.id]?.state !== "need_login"
+}
+
+function formatSavedAt(timestamp) {
+  if (!timestamp) return ""
+  const d = new Date(timestamp)
+  if (Number.isNaN(d.getTime())) return ""
+  const pad = (n) => String(n).padStart(2, "0")
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 function formatClock(timestamp) {
@@ -263,17 +276,28 @@ function checkinActionsFor(link, info) {
     return wrap
   }
   if (!link.enabled) return null
-  const login = document.createElement("button")
-  login.type = "button"
-  login.className = "btn-login"
-  login.dataset.act = "login"
-  login.disabled = busy
-  login.innerHTML = `${svg("log-in", 11)}登录`
+  let auth
+  if (isLoggedIn(link)) {
+    const badge = document.createElement("span")
+    badge.className = "btn-logged-in"
+    const when = formatSavedAt(checkin.credentials[link.id]?.savedAt)
+    badge.title = when ? `已保存登录凭据 · 保存于 ${when}` : "已保存登录凭据"
+    badge.innerHTML = `${svg("lock", 11)}已登录`
+    auth = badge
+  } else {
+    const login = document.createElement("button")
+    login.type = "button"
+    login.className = "btn-login"
+    login.dataset.act = "login"
+    login.disabled = busy
+    login.innerHTML = `${svg("log-in", 11)}登录`
+    auth = login
+  }
   if (info.actions === "signed") {
     const signed = document.createElement("span")
     signed.className = "btn-signed"
     signed.innerHTML = `${svg("check", 11)}已签`
-    wrap.append(login, signed)
+    wrap.append(auth, signed)
     return wrap
   }
   const sign = document.createElement("button")
@@ -286,7 +310,7 @@ function checkinActionsFor(link, info) {
   } else {
     sign.innerHTML = `${svg("check", 11)}签到`
   }
-  wrap.append(login, sign)
+  wrap.append(auth, sign)
   return wrap
 }
 

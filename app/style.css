@@ -296,7 +296,7 @@ h1 { margin: 3px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em
 .grip:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
 
 .checkin-actions { display: flex; align-items: center; gap: 4px; }
-.btn-sign, .btn-login, .btn-reprobe, .btn-signed {
+.btn-sign, .btn-login, .btn-reprobe, .btn-signed, .btn-logged-in {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 5px;
   font-size: 11px; line-height: 1.2; white-space: nowrap;
 }
@@ -307,6 +307,7 @@ h1 { margin: 3px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em
 .btn-reprobe { background: transparent; color: var(--dim); border: 1px solid var(--border); }
 .btn-reprobe:hover { color: var(--fg); background: var(--surface-2); }
 .btn-signed { background: var(--surface-2); border: 1px solid var(--border); color: var(--success); font-weight: 600; }
+.btn-logged-in { color: var(--dim); padding: 4px 5px; }
 .btn-sign:disabled, .btn-login:disabled, .btn-reprobe:disabled { opacity: 0.5; cursor: default; }
 .btn-sign:focus-visible, .btn-login:focus-visible, .btn-reprobe:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
 
