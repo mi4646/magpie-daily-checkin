@@ -58,15 +58,20 @@ const HOST_TOKENS = {
   code: "--code",
 }
 
+const HOST_TOKEN_VARS = [...new Set(Object.values(HOST_TOKENS))]
+
 function applyHostTokens(raw) {
   if (!raw) return
-  let tokens
-  try {
-    tokens = JSON.parse(raw)
-  } catch {
-    return
+  let tokens = raw
+  if (typeof raw === "string") {
+    try {
+      tokens = JSON.parse(raw)
+    } catch {
+      return
+    }
   }
   if (!tokens || typeof tokens !== "object") return
+  for (const cssVar of HOST_TOKEN_VARS) document.documentElement.style.removeProperty(cssVar)
   for (const [key, cssVar] of Object.entries(HOST_TOKENS)) {
     const value = tokens[key]
     if (typeof value !== "string" || value.length > 160) continue
@@ -105,6 +110,22 @@ function syncAccentText() {
   const fg = accentTextFor(accent)
   if (fg) document.documentElement.style.setProperty("--accent-fg", fg)
 }
+
+function applyHostTheme(next) {
+  if (!next || typeof next !== "object") return
+  document.documentElement.dataset.theme = next.dark ? "dark" : "light"
+  applyHostTokens(next.tokens)
+  syncAccentText()
+}
+
+// Magpie keeps pushing theme changes to this frame after boot.js navigated
+// it to the local service.
+addEventListener("message", (event) => {
+  if (event.source !== parent) return
+  const message = event.data
+  if (!message || message.magpie !== 1 || message.event !== "theme") return
+  applyHostTheme(message.data)
+})
 
 applyHostTokens(params.get("tokens"))
 syncAccentText()
