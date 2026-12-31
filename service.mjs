@@ -54,6 +54,12 @@ function providersPath(options = {}) {
   return join(magpieConfigDir(options), "providers.json")
 }
 
+// Gateway providers (e.g. custom "Gateways" group entries) carry no site URL
+// in providers.json — their public API endpoint lives in plugin-providers.json.
+function pluginProvidersPath(options = {}) {
+  return join(magpieConfigDir(options), "plugin-providers.json")
+}
+
 // Only the public site origin: never read keys, models or account fields.
 function providerSiteUrl(provider) {
   for (const key of ["chat", "anthropic", "gemini", "baseURL", "url"]) {
@@ -76,13 +82,35 @@ async function readProviders(options) {
   } catch {
     return { providers: [], error: "找不到 Magpie 的 providers.json" }
   }
+  // plugin-providers.json is optional; merge in gateway API origins and display names.
+  let pluginProviders = []
+  try {
+    const pluginFile = JSON.parse(await readFile(pluginProvidersPath(options), "utf8"))
+    if (Array.isArray(pluginFile)) pluginProviders = pluginFile
+  } catch {
+    /* no plugin providers */
+  }
+  const pluginApiOrigin = new Map()
+  const pluginName = new Map()
+  for (const entry of pluginProviders) {
+    if (!entry || typeof entry !== "object") continue
+    if (typeof entry.api === "string") {
+      try {
+        const url = new URL(entry.api)
+        if (url.protocol === "https:" && url.hostname) pluginApiOrigin.set(entry.id, url.origin)
+      } catch {
+        /* skip malformed entries */
+      }
+    }
+    if (typeof entry.name === "string" && entry.name) pluginName.set(entry.id, entry.name)
+  }
   const list = Array.isArray(file?.providers) ? file.providers : []
   const byUrl = new Map()
   for (const provider of list) {
     if (provider?.hidden === true) continue
-    const url = providerSiteUrl(provider)
+    const url = providerSiteUrl(provider) || pluginApiOrigin.get(provider?.id) || ""
     if (!url) continue
-    const name = cleanText(provider.name, 80) || cleanText(provider.id, 80) || url
+    const name = cleanText(provider.name, 80) || pluginName.get(provider?.id) || cleanText(provider.id, 80) || url
     const existing = byUrl.get(url)
     if (existing) {
       if (!existing.names.includes(name)) existing.names.push(name)

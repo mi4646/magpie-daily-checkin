@@ -141,3 +141,47 @@ test("closing a shared handle before it binds stops its retries", async () => {
   await second.close()
   await first.close()
 })
+
+test("provider import includes gateway providers from plugin-providers.json", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "daily-checkin-providers-"))
+  const dataDir = join(dir, "data")
+  await mkdir(dataDir)
+  const configDir = join(dir, "magpie")
+  await mkdir(configDir)
+  await writeFile(
+    join(configDir, "providers.json"),
+    JSON.stringify({
+      providers: [
+        { id: "happycoding", name: "HappyCoding", chat: "https://happycoding.example/chat" },
+        { id: "apifuli", name: "", models: ["gpt-6.3-astra"] },
+        { id: "hidden-gateway", name: "", hidden: true },
+      ],
+    }),
+  )
+  await writeFile(
+    join(configDir, "plugin-providers.json"),
+    JSON.stringify([
+      { id: "apifuli", name: "Apifuli", api: "https://apifuli.example/v1" },
+      { id: "hidden-gateway", name: "Hidden", api: "https://hidden.example/v1" },
+    ]),
+  )
+  const token = "test-token"
+  const port = await freePort()
+  const server = createHttpServer(createHandler({ token, options: { dataDir, configDir }, port }))
+  try {
+    await waitForServer(server, port)
+    const response = await fetch(`http://127.0.0.1:${port}/api/providers?k=${token}`)
+    assert.equal(response.status, 200)
+    const result = await response.json()
+    assert.equal(result.error, undefined)
+    const names = result.providers.map((p) => p.name)
+    assert.ok(names.includes("HappyCoding"))
+    assert.ok(names.includes("Apifuli"), "gateway provider from plugin-providers.json should be imported")
+    const apifuli = result.providers.find((p) => p.name === "Apifuli")
+    assert.equal(apifuli.url, "https://apifuli.example")
+    assert.ok(!names.includes("Hidden"), "hidden providers should stay excluded")
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+    await rm(dir, { recursive: true, force: true })
+  }
+})

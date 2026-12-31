@@ -45,10 +45,10 @@ https://github.com/mi4646/magpie-daily-checkin
 The repository ships no personal provider list. On first use:
 
 1. Click **Import from Magpie**.
-2. The plugin reads `providers.json` from the local Magpie config directory and lists providers that have a public site URL.
+2. The plugin reads `providers.json` and `plugin-providers.json` from the local Magpie config directory and lists providers that have a public site URL (gateway providers' site address comes from the latter's `api` endpoint).
 3. Select the providers to add and click **Import selected**.
 
-Import only reads **names and site URLs** from `providers.json` — never API keys, models, accounts, or other fields. Duplicate sites are deduplicated by domain. You can still change the name, URL, group, and note in **Edit** afterwards.
+Import only reads **names and site URLs** from those two files — never API keys, models, accounts, or other fields. Duplicate sites are deduplicated by domain. You can still change the name, URL, group, and note in **Edit** afterwards.
 
 ## Supported sites
 
