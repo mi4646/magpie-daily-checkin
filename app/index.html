@@ -79,15 +79,27 @@
       </form>
     </dialog>
 
-    <dialog id="import-dialog">
+    <dialog id="import-dialog" aria-labelledby="import-title" aria-describedby="import-status">
       <div class="import">
-        <h2>从 Magpie 导入供应商</h2>
-        <p id="import-status" class="muted">正在读取…</p>
-        <div id="import-list" class="import-list"></div>
-        <menu>
+        <div class="import-head">
+          <h2 id="import-title">从 Magpie 导入供应商</h2>
+          <p id="import-status" role="status"></p>
+        </div>
+        <div class="import-find">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
+          <input type="search" id="import-search" class="import-search" aria-label="搜索供应商名称或站点 URL" placeholder="搜索名称或站点 URL" autocomplete="off" />
+        </div>
+        <div class="import-tools" role="group" aria-label="仅操作当前结果">
+          <span id="import-scope"></span>
+          <button id="import-all" type="button">全选</button>
+          <button id="import-clear" type="button">清除选择</button>
+        </div>
+        <div id="import-list" role="group" aria-label="供应商列表" tabindex="-1"></div>
+        <div class="import-actions">
+          <span id="import-outside" role="status"></span>
           <button id="import-cancel" type="button" class="ghost">取消</button>
-          <button id="import-add" type="button" class="primary">导入选中</button>
-        </menu>
+          <button id="import-add" type="button" class="primary" disabled>导入选中（0）</button>
+        </div>
       </div>
     </dialog>
 

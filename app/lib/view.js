@@ -657,52 +657,252 @@ export function render() {
   renderStrip(enabled)
 }
 
+// Import dialog. State lives here (selection set, search term, list rows);
+// actions.js drives it through openImport/importSelected and calls sync
+// after each change. Selection keys are normalized URLs so a filter change
+// or re-render never loses them.
+const importSearchEl = document.getElementById("import-search")
+const importScopeEl = document.getElementById("import-scope")
+const importAllEl = document.getElementById("import-all")
+const importClearEl = document.getElementById("import-clear")
+const importOutsideEl = document.getElementById("import-outside")
+const importAddEl = document.getElementById("import-add")
+const importCancelEl = document.getElementById("import-cancel")
+const importDialogEl = document.getElementById("import-dialog")
+
+const importView = {
+  rows: [], // { key, name, url, off, disabled, box, row }
+  chosen: new Set(),
+  busy: false,
+}
+
+function importMessage(loading, text) {
+  const message = document.createElement("div")
+  message.className = "message" + (loading ? " busy" : "")
+  if (loading) {
+    message.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1-9 9"/></svg>'
+  } else {
+    message.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'
+  }
+  message.append(text)
+  return message
+}
+
+function importMatches() {
+  const q = importSearchEl.value.trim().toLowerCase()
+  let matches = 0
+  for (const item of importView.rows) {
+    item.row.hidden = q
+      ? !(item.name.toLowerCase().includes(q) || item.url.toLowerCase().includes(q))
+      : false
+    if (!item.row.hidden) matches += 1
+  }
+  return matches
+}
+
+function importSync() {
+  const matches = importMatches()
+  importStatusEl.textContent = importView.rows.length
+    ? `找到 ${matches} 个供应商`
+    : importStatusEl.textContent
+  if (importView.rows.length) {
+    importListEl.querySelector(".message")?.remove()
+    if (!matches) {
+      // Rows stay in the DOM (hidden) so clearing the search restores them.
+      importListEl.append(importMessage(false, "没有匹配的供应商"))
+    }
+  }
+  const visible = importView.rows.filter((item) => !item.row.hidden)
+  const available = visible.filter((item) => !item.disabled)
+  const checked = available.filter((item) => item.box.checked)
+  importScopeEl.textContent = importSearchEl.disabled ? "" : `当前可选 ${available.length} 项`
+  importOutsideEl.textContent = importView.chosen.size - checked.length
+    ? `筛选外已选 ${importView.chosen.size - checked.length} 项`
+    : ""
+  importAllEl.disabled = importView.busy || !available.length || checked.length === available.length
+  importClearEl.disabled = importView.busy || !checked.length
+  importAddEl.disabled = importView.busy || !importView.chosen.size
+  importAddEl.textContent = `导入选中（${importView.chosen.size}）`
+}
+
+function importChoose(item, checked) {
+  item.box.checked = checked
+  if (checked) importView.chosen.add(item.key)
+  else importView.chosen.delete(item.key)
+}
+
 export function renderImport(data) {
-  importListEl.replaceChildren()
   if (data?.error) {
+    importStatusEl.classList.add("error")
     importStatusEl.textContent = data.error
+    importListEl.replaceChildren()
+    importSearchEl.disabled = true
+    importSync()
     return
   }
   const providers = Array.isArray(data?.providers) ? data.providers : []
   if (!providers.length) {
+    importStatusEl.classList.remove("error")
     importStatusEl.textContent = "没有找到可导入的供应商"
+    importListEl.replaceChildren()
+    importSearchEl.disabled = true
+    importSync()
     return
   }
-  importStatusEl.textContent = `找到 ${providers.length} 个供应商`
+  importStatusEl.classList.remove("error")
   const existing = new Set(state.links.map((link) => normalizeUrl(link.url)))
-  for (const provider of providers) {
-    const siteUrl = normalizeUrl(provider.url)
-    const added = existing.has(siteUrl)
-    const row = document.createElement("div")
-    row.className = added ? "import-row added" : "import-row"
-    const label = document.createElement("label")
-    const input = document.createElement("input")
-    input.type = "checkbox"
-    input.value = siteUrl
-    input.dataset.name = provider.name
-    input.disabled = added
-    const text = document.createElement("div")
-    const name = document.createElement("div")
-    name.className = "import-name"
+  importListEl.replaceChildren()
+  importView.rows = providers.map((provider) => {
+    const url = normalizeUrl(provider.url)
+    const row = document.createElement("label")
+    row.className = "row"
+    const box = document.createElement("input")
+    box.type = "checkbox"
+    box.value = url
+    box.disabled = existing.has(url)
+    const copy = document.createElement("span")
+    copy.className = "copy"
+    const name = document.createElement("span")
+    name.className = "name"
     name.textContent = provider.name
+    copy.append(name)
     if (provider.off) {
       const tag = document.createElement("span")
-      tag.className = "import-tag"
+      tag.className = "tag off"
       tag.textContent = "已关闭"
-      name.append(tag)
+      copy.append(tag)
     }
-    if (added) {
+    if (box.disabled) {
       const tag = document.createElement("span")
-      tag.className = "import-tag"
+      tag.className = "tag"
       tag.textContent = "已在清单"
-      name.append(tag)
+      copy.append(tag)
     }
-    const url = document.createElement("div")
-    url.className = "import-url"
-    url.textContent = provider.url
-    text.append(name, url)
-    label.append(input, text)
-    row.append(label)
+    const site = document.createElement("span")
+    site.className = "url"
+    site.textContent = provider.url
+    copy.append(site)
+    row.append(box, copy)
     importListEl.append(row)
+    return { key: url, name: provider.name, url: provider.url, off: provider.off === true, disabled: box.disabled, box, row }
+  })
+  importSearchEl.disabled = false
+  importSync()
+  importSearchEl.focus()
+}
+
+// Bound by actions.js once: input filters, clicks choose/batch/submit.
+export function importWire({ onCancel, onSubmit }) {
+  importSearchEl.addEventListener("input", () => {
+    importSync()
+    importListEl.scrollTop = 0
+  })
+  importListEl.addEventListener("change", (event) => {
+    const item = importView.rows.find((entry) => entry.box === event.target)
+    if (item) importChoose(item, item.box.checked)
+    importSync()
+  })
+  for (const [el, on] of [
+    [importAllEl, true],
+    [importClearEl, false],
+  ]) {
+    el.addEventListener("click", () => {
+      if (el.disabled) return
+      for (const item of importView.rows) {
+        if (!item.disabled && !item.row.hidden) importChoose(item, on)
+      }
+      importSync()
+      const other = on ? importClearEl : importAllEl
+      if (!other.disabled) other.focus()
+      else if (el.disabled) el.blur()
+    })
   }
+  // Matrix §3: Escape closes the dialog even while the search input is
+  // non-empty (browsers clear the field first; the dialog still must close).
+  importSearchEl.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !event.isComposing) {
+      event.preventDefault()
+      onCancel()
+    }
+  })
+  importAddEl.addEventListener("click", onSubmit)
+  importCancelEl.addEventListener("click", onCancel)
+}
+
+export function importSetBusy(busy) {
+  importView.busy = busy
+  if (busy) {
+    importStatusEl.classList.remove("error")
+    importStatusEl.textContent = "正在导入…"
+    for (const control of document.querySelectorAll(
+      "#import-dialog button, #import-dialog input",
+    )) {
+      control.disabled = true
+    }
+    importDialogEl.setAttribute("aria-busy", "true")
+  } else {
+    importDialogEl.removeAttribute("aria-busy")
+    importSearchEl.disabled = importView.rows.length === 0
+    importCancelEl.disabled = false
+    for (const item of importView.rows) item.box.disabled = item.disabled
+    importSync()
+  }
+}
+
+export function importResetForOpen() {
+  importView.chosen.clear()
+  importView.rows = []
+  importView.busy = false
+  importSearchEl.value = ""
+  importSearchEl.disabled = true
+  importStatusEl.classList.remove("error")
+  importStatusEl.textContent = "正在读取…"
+  importListEl.replaceChildren(importMessage(true, ""))
+  importSync()
+}
+
+export function importClearState() {
+  importView.chosen.clear()
+  importView.rows = []
+  importView.busy = false
+}
+
+export function importSelectedKeys() {
+  return [...importView.chosen]
+}
+
+export function importRowFor(key) {
+  return importView.rows.find((item) => item.key === key)
+}
+
+// Load failure: error status, empty list, search disabled until reopened.
+export function importShowError(message) {
+  importStatusEl.classList.add("error")
+  importStatusEl.textContent = message
+  importListEl.replaceChildren()
+  importSearchEl.disabled = true
+  importSync()
+}
+
+export function importStatusReady() {
+  importStatusEl.classList.remove("error")
+}
+
+export function importStatusText(text) {
+  importStatusEl.textContent = text
+}
+
+// All selected providers turned out to be already in the list: disable and
+// uncheck those rows, clear the stale selection, then refresh the buttons.
+export function importMarkAllExisting() {
+  const selected = [...importView.chosen]
+  for (const item of importView.rows) {
+    if (selected.includes(item.key)) {
+      item.box.checked = false
+      item.box.disabled = true
+    }
+  }
+  importClearState()
+  importSync()
 }

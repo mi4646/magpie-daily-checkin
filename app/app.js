@@ -20,6 +20,7 @@ import {
   submitAdd,
   openImport,
   importSelected,
+  importSubmitting,
   isBusy,
   loadCheckin,
   refreshCheckin,
@@ -298,10 +299,15 @@ document.getElementById("open-all").addEventListener("click", openAll)
 document.getElementById("sign-all").addEventListener("click", signAll)
 document.getElementById("auto-schedule").addEventListener("click", openScheduleDialog)
 document.getElementById("import").addEventListener("click", openImport)
-document.getElementById("import-cancel").addEventListener("click", () => importDialog.close())
-document.getElementById("import-add").addEventListener("click", importSelected)
+importDialog.addEventListener("close", () => {
+  document.getElementById("import").focus()
+})
 importDialog.addEventListener("click", (event) => {
-  if (event.target === importDialog) importDialog.close()
+  if (event.target === importDialog) document.getElementById("import-cancel").click()
+})
+importDialog.addEventListener("cancel", (event) => {
+  if (importSubmitting()) event.preventDefault()
+  else document.getElementById("import-cancel").click()
 })
 document.querySelector('#add-dialog button[value="cancel"]').addEventListener("click", () => addDialog.close())
 addDialog.addEventListener("click", (event) => {

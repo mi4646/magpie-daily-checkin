@@ -14,7 +14,21 @@ import {
   enqueueSave,
   DEFAULT_GROUP,
 } from "./store.js"
-import { toast, toastWithUndo, renderImport } from "./view.js"
+import {
+  toast,
+  toastWithUndo,
+  renderImport,
+  importWire,
+  importSetBusy,
+  importResetForOpen,
+  importClearState,
+  importMarkAllExisting,
+  importSelectedKeys,
+  importRowFor,
+  importShowError,
+  importStatusReady,
+  importStatusText,
+} from "./view.js"
 import { editIsDirty } from "./edit-draft.js"
 import {
   beijingClock,
@@ -362,36 +376,71 @@ export async function submitAdd(event) {
 }
 
 const importDialog = document.getElementById("import-dialog")
-const importListEl = document.getElementById("import-list")
-const importStatusEl = document.getElementById("import-status")
+// Late responses must not overwrite a newer open: each open bumps the
+// generation and only the matching generation may render or close.
+let importGeneration = 0
+let importWired = false
+let importBusy = false
+
+export function importSubmitting() {
+  return importBusy
+}
+
+function wireImport() {
+  if (importWired) return
+  importWired = true
+  importWire({
+    onCancel: () => {
+      if (!importBusy) importDialog.close()
+    },
+    onSubmit: () => importSelected(),
+  })
+}
 
 export async function openImport() {
-  importListEl.replaceChildren()
-  importStatusEl.textContent = "正在读取…"
+  wireImport()
+  const current = ++importGeneration
+  importClearState()
+  importResetForOpen()
   importDialog.showModal()
   try {
-    renderImport(await loadProviders())
+    const data = await loadProviders()
+    if (current !== importGeneration || !importDialog.open) return
+    renderImport(data)
   } catch (error) {
-    importStatusEl.textContent = `读取失败：${error.message}`
+    if (current !== importGeneration || !importDialog.open) return
+    importShowError(`读取失败：${error.message}`)
   }
 }
 
 export async function importSelected() {
-  const checked = [...importListEl.querySelectorAll('input[type="checkbox"]:checked')]
-  if (!checked.length) {
+  if (importBusy || !importDialog.open) return
+  const selected = importSelectedKeys()
+  if (!selected.length) {
     toast("没有选中供应商", true)
     return
   }
-  const before = snapshot()
+  importBusy = true
+  importSetBusy(true)
+  await Promise.resolve()
+  // Re-dedupe at submit time against the current list (GWT-06a).
   const existing = new Set(state.links.map((link) => normalizeUrl(link.url)))
+  const batch = selected.filter((url) => !existing.has(normalizeUrl(url)))
+  if (!batch.length) {
+    importBusy = false
+    importSetBusy(false)
+    importMarkAllExisting()
+    importStatusReady()
+    importStatusText("选中的供应商已在清单里")
+    return
+  }
+  const before = snapshot()
   const group = state.groups[0] || DEFAULT_GROUP
-  let added = 0
-  for (const input of checked) {
-    const url = normalizeUrl(input.value)
-    if (existing.has(url)) continue
+  for (const url of batch) {
+    const item = importRowFor(url)
     state.links.push({
       id: newId(),
-      name: input.dataset.name || url,
+      name: item?.name || url,
       url,
       group,
       note: "",
@@ -399,18 +448,19 @@ export async function importSelected() {
       checkinMode: "auto",
     })
     existing.add(url)
-    added += 1
-  }
-  if (!added) {
-    toast("选中的供应商已在清单里", true)
-    return
   }
   importDialog.close()
   state.links = sortLinks(state.links)
   renderNow()
   await save(before)
-  toast(`已导入 ${added} 个供应商`)
-  void probeAll()
+  importBusy = false
+  importClearState()
+  // save() already rolled back and toasted on failure; only report success
+  // when the links actually persisted.
+  if (state.links.some((link) => link.url === batch[batch.length - 1])) {
+    toast(`已导入 ${batch.length} 个供应商`)
+    void probeAll()
+  }
 }
 
 const scheduleDialog = document.getElementById("schedule-dialog")

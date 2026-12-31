@@ -6,6 +6,7 @@
   --surface-3: #eceef2;
   --fg: #1d1d1f;
   --dim: #6b6b73;
+  --muted: #5c5c64;
   --faint: #99999f;
   --border: #d5d6dd;
   --action: #1d1d1f;
@@ -38,6 +39,7 @@
   --surface-3: #35353b;
   --fg: #f5f5f7;
   --dim: #b0b0b8;
+  --muted: var(--dim);
   --faint: #7a7a82;
   --border: #3d3d43;
   --action: #f5f5f7;
@@ -340,25 +342,126 @@ h1 { margin: 3px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em
 
 dialog { width: min(92vw, 430px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--fg); box-shadow: 0 24px 70px -20px rgba(10, 20, 40, 0.35); }
 dialog::backdrop { background: var(--overlay); }
-dialog form, .import { padding: 20px; max-height: 88vh; overflow: auto; }
+dialog form { max-height: 88vh; overflow: auto; padding: 20px; }
+.login-dialog { padding: 22px; }
 dialog h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-dialog label { display: grid; gap: 6px; margin-bottom: 11px; font-size: 11px; color: var(--dim); }
-dialog input { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font-size: 12px; }
-dialog input:focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: transparent; }
+dialog label:not(.row) { display: grid; gap: 6px; margin-bottom: 11px; font-size: 11px; color: var(--dim); }
+dialog input:not(.import-search) { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--fg); font-size: 12px; }
+dialog input:not(.import-search):focus { outline: 2px solid var(--action); outline-offset: 1px; border-color: transparent; }
 dialog menu { display: flex; justify-content: flex-end; gap: 7px; margin: 16px 0 0; padding: 0; }
 dialog menu .primary { padding: 6px 13px; font-size: 12px; }
 .muted { margin: 0 0 10px; color: var(--dim); font-size: 12px; }
-.import-list { display: grid; gap: 7px; margin-top: 10px; }
-.import-row { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; }
-.import-row label { display: flex; gap: 9px; align-items: flex-start; margin: 0; color: var(--fg); font-size: 12px; cursor: pointer; }
-.import-row input[type="checkbox"] { width: 14px; height: 14px; margin-top: 2px; accent-color: var(--action); flex-shrink: 0; }
-.import-name { font-weight: 600; overflow-wrap: anywhere; }
-.import-url { margin-top: 2px; color: var(--dim); font-size: 11px; overflow-wrap: anywhere; }
-.import-row.added { opacity: 0.55; }
-.import-tag { margin-left: 6px; color: var(--dim); font-size: 11px; font-weight: 400; }
+
+/* Import dialog: list scrolls, header/status/actions stay put. Tokens here
+   follow docs/ui/design-system.md; --muted lives in the :root theme blocks. */
+#import-dialog {
+  --import-radius: 10px;
+  --import-line: 1px solid var(--border);
+  --import-ring: 2px solid var(--action);
+  --import-xs: 2px;
+  --import-s: 4px;
+  --import-m: 8px;
+  --import-l: 12px;
+  --import-pad: 20px;
+  --import-row-y: 10px;
+  --import-corner: 4px;
+  --import-box: 16px;
+  --import-control: 36px;
+  --import-tool: 32px;
+  --import-time: 0.12s;
+  --import-speed: 1s;
+  --import-name: 13px;
+  --import-small: 11px;
+  width: min(92vw, 430px);
+  height: min(88vh, 54em);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: var(--import-line);
+  border-radius: var(--import-radius);
+  overflow: clip;
+}
+@supports (height: 1dvh) { #import-dialog { height: min(88dvh, 54em); } }
+#import-dialog:modal, #import-dialog:modal::backdrop, #import-list { overscroll-behavior: contain; }
+#import-dialog .import {
+  height: 100%; padding: var(--import-pad);
+  display: grid; gap: 0; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+}
+.import-head { display: flex; align-items: center; justify-content: space-between; gap: var(--import-m); margin-bottom: var(--import-l); row-gap: var(--import-xs); flex-wrap: wrap; }
+#import-dialog h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+#import-status { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+#import-status.error { color: var(--danger); }
+.import-find { position: relative; }
+.import-find svg { position: absolute; left: var(--import-l); top: 50%; width: var(--import-box); height: var(--import-box); transform: translateY(-50%); color: var(--muted); pointer-events: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#import-dialog .import-search {
+  width: 100%; min-height: var(--import-control); padding: 0 var(--import-l) 0 var(--import-control);
+  font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--muted); border-radius: 6px;
+}
+#import-dialog .import-search::placeholder { color: var(--muted); opacity: 1; }
+#import-dialog .import-search:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+#import-dialog .import-search:focus-visible { outline: var(--import-ring); outline-offset: var(--import-xs); }
+.import-tools { display: flex; align-items: center; gap: var(--import-s); padding: var(--import-s) 0; flex-wrap: wrap; }
+#import-scope { margin-right: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+#import-dialog .import-tools button {
+  font: inherit; font-weight: 600; white-space: nowrap; min-height: var(--import-tool);
+  background: transparent; border: 0; border-radius: 6px; cursor: pointer; padding: 0 var(--import-m);
+}
+#import-dialog .import-tools button:hover:enabled { background: var(--surface-2); text-decoration: underline; }
+#import-dialog .import-tools button:active:enabled { background: var(--surface-3); transform: scale(0.985); }
+#import-dialog .import-tools button:disabled { font-weight: 400; background: transparent; color: var(--muted); cursor: not-allowed; text-decoration: none; }
+#import-dialog .import-tools button:focus-visible { outline: var(--import-ring); outline-offset: var(--import-xs); }
+#import-list { overflow-y: auto; min-height: 0; border-block: var(--import-line); scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+#import-list .row {
+  display: flex; gap: var(--import-l); align-items: center; padding: var(--import-row-y) var(--import-m);
+  cursor: pointer; transition: background-color var(--import-time) ease;
+}
+#import-list .row + .row { border-top: 1px solid var(--surface-3); }
+#import-list .row:hover, #import-list .row:has(:checked) { background: var(--surface-2); }
+#import-list .row:active { background: var(--surface-3); }
+#import-list .row:has(:disabled) { cursor: not-allowed; background: var(--surface); color: var(--muted); }
+#import-list .row:has(:focus-visible) { outline: var(--import-ring); outline-offset: calc(-1 * var(--import-xs)); }
+#import-list .row input { width: var(--import-box); height: var(--import-box); margin: 0; flex: none; accent-color: var(--action); cursor: inherit; }
+#import-list .copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#import-list .name { font-size: var(--import-name); font-weight: 600; }
+#import-list .url { display: block; margin-top: var(--import-xs); font-size: var(--import-small); color: var(--muted); }
+#import-list .tag { display: inline-block; margin-left: var(--import-m); font-size: var(--import-small); padding: var(--import-xs) var(--import-m); border-radius: var(--import-corner); background: var(--surface-2); color: var(--muted); vertical-align: middle; }
+#import-list .tag.off { background: var(--warning-soft); color: var(--warning); }
+#import-list .message { display: grid; align-content: center; justify-items: center; gap: var(--import-m); min-height: 100%; padding: var(--import-s); color: var(--muted); }
+#import-list .message svg { width: var(--import-pad); height: var(--import-pad); stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#import-list .message.busy svg { animation: importTurn var(--import-speed) linear infinite; }
+@keyframes importTurn { to { transform: rotate(1turn); } }
+.import-actions { display: flex; align-items: center; gap: var(--import-m); padding-top: var(--import-l); justify-content: flex-end; }
+#import-outside { margin-right: auto; font-size: var(--import-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+#import-dialog .ghost { padding: 0 var(--import-m); min-height: var(--import-tool); background: transparent; border: 0; }
+#import-dialog .ghost:hover { background: var(--surface-2); }
+#import-dialog .ghost:active { background: var(--surface-3); transform: scale(0.985); }
+#import-dialog .ghost:focus-visible { outline: var(--import-ring); outline-offset: var(--import-xs); }
+/* Shadow comes from the base .primary rule; the dialog only resizes. */
+#import-dialog .primary:enabled { padding-inline: var(--import-l); min-height: var(--import-control); }
+#import-dialog .primary:hover:enabled { filter: brightness(1.08); }
+#import-dialog .primary:active:enabled { transform: scale(0.985); }
+#import-dialog .primary:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; opacity: 1; cursor: not-allowed; transform: none; filter: none; }
+#import-dialog button:disabled, #import-dialog input:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+#import-dialog :focus-visible { outline: var(--import-ring); outline-offset: var(--import-xs); }
+@media (max-width: 390px), (max-height: 500px) {
+  #import-dialog { --import-pad: var(--import-l); --import-row-y: var(--import-m); }
+}
+@media (max-height: 390px) {
+  #import-dialog { height: 96vh; --import-pad: var(--import-m); --import-control: var(--import-tool); }
+  .import-head { margin-bottom: var(--import-s); }
+  .import-actions { padding-top: var(--import-s); }
+  .import-tools { padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #import-list .row { transition: none; }
+  #import-dialog .primary:enabled { transition: none; }
+  #import-list .message.busy svg { animation: none; }
+}
 
 .schedule-dialog { width: min(94vw, 520px); }
-.login-dialog { width: min(94vw, 480px); padding: 22px; }
+.login-dialog { width: min(94vw, 480px); }
 .schedule-dialog form { padding: 22px; }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dialog-head h2 { margin: 0; }
